@@ -62,7 +62,7 @@ export function createSettingsRouter(pool:Pool,key:Buffer){
       const settings=await service.load(),weights={...settings.weights};
       for(const name of Object.keys(weights) as (keyof typeof weights)[])weights[name]=integer(request.body?.[name],-100,100,`Trọng số ${name}`);
       settings.weights=weights;await service.save(settings);
-      const result=await scoring.recompute(settings);
+      const result=await scoring.recompute(settings,new Date(),true);
       await pool.query('INSERT INTO care_audit(actor,action,detail) VALUES($1,\'settings.weights\',$2::jsonb)',[user.username,JSON.stringify(weights)]);
       response.json({ok:true,...result,note:'Đã lưu trọng số và chấm lại khách hàng bằng quy tắc minh bạch.'});
     }catch(error){response.status(400).json({error:error instanceof Error?error.message:'Không thể lưu trọng số.'});}

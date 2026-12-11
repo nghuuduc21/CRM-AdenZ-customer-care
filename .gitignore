@@ -12,3 +12,5 @@ data/ml/
 data/source/
 uploads/
 *.log
+__pycache__/
+*.pyc

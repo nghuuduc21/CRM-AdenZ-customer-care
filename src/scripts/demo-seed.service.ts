@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import { pool } from '../db/pool.js';
+import { createSettingsService } from '../modules/settings/settings.service.js';
+import { createScoringService } from '../modules/scoring/scoring.service.js';
 
 export async function seedDemo(): Promise<Record<string, number>> {
   const client = await pool.connect();
@@ -438,11 +440,14 @@ export async function seedDemo(): Promise<Record<string, number>> {
     ).then((result) => result.rows[0].n);
 
     await client.query('COMMIT');
-    return counts;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
   } finally {
     client.release();
   }
+  const settings = await createSettingsService(pool).load();
+  const scoring = await createScoringService(pool).recompute(settings, new Date(), true);
+  counts.customer_insights = scoring.scored;
+  return counts;
 }

@@ -29,6 +29,16 @@ Open `http://127.0.0.1:3000`. On first use, create the local administrator accou
 
 The demo seeder generates fictional customers, products, orders, leads, activities, and campaign history. Re-running `npm run seed:demo` replaces only rows marked as demo. Campaign and journey actions are simulations; the app does not send real email or connect to an external CRM.
 
+Lead conversion model experiments are documented in [`docs/lead-conversion-model.md`](docs/lead-conversion-model.md). They compare Logistic Regression and HistGradientBoosting on privacy-safe, time-stamped lead snapshots. The all-sheets synthetic workbook has mature 90-day outcomes for an experimental run; its metrics describe only generated data, not real customer behavior. Training inputs and artifacts belong under ignored `data/ml/` and must not be committed.
+
+### Import the all-sheets demo workbook
+
+Place `aden z_demo_all_sheets_10000.xlsx` under `data/source/` (the directory is gitignored), start PostgreSQL, run `npm run migrate`, then run `npm run seed:snapshot`. This replaces rows imported by the `xlsx-*` demo keys and imports customers, activities, leads, orders, passengers, and products. Passport and visa columns in the workbook are currently retained in the source file but not stored because the team demo schema does not model them. To export privacy-safe lead training rows, run `npm run ml:export:lead`; the export excludes names, emails, phone numbers, and IDs.
+
+### Demo scoring and estimates
+
+RFM describes observed purchase recency, frequency, and spend; it is not a forecast. The in-app lead scores and purchase/churn estimates still use transparent rules. The offline ML experiment does not feed the application or trigger email. The scoring page and weight updates recompute demo records using the same scoring service as the application.
+
 ## Project structure
 
 - `src/modules/` contains the auth, customer, campaign, journey, dashboard, scoring, settings, catalog, and care-task modules.

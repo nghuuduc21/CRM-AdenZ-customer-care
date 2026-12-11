@@ -13,7 +13,11 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate.ts",
     "seed:demo": "tsx src/scripts/seed-demo.ts",
-    "seed:snapshot": "tsx src/scripts/import-customers.ts data/source/customers.xlsx",
+    "import:customers": "tsx src/scripts/import-customers.ts",
+    "ml:export:lead": "tsx src/scripts/export-lead-training.ts",
+    "ml:generate:synthetic": "python ml/generate_synthetic_leads.py",
+    "ml:lead": "python ml/train_lead_conversion.py",
+    "seed:snapshot": "tsx src/scripts/import-customers.ts \"data/source/aden z_demo_all_sheets_10000.xlsx\"",
     "seed:all": "npm run seed:demo && npm run seed:snapshot"
   },
   "dependencies": {
