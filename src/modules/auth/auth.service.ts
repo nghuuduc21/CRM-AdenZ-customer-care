@@ -31,8 +31,10 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+// Copy only the public fields: the row may carry passwordHash, which must never reach the browser.
 function publicUser(user: CareUser): CareUser {
-  return user;
+  const { username, name, role, email, saleId, createdAt } = user;
+  return { username, name, role, email, saleId, createdAt };
 }
 
 function validateNewUser(input: Partial<NewCareUser>): NewCareUser {

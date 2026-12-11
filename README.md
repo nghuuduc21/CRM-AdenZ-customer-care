@@ -21,7 +21,7 @@ Set a private local value for `POSTGRES_PASSWORD` and save the file. Keep `.env`
 docker compose up -d
 npm install
 npm run migrate
-npm run seed:demo
+npm run seed:all
 npm run dev
 ```
 
@@ -30,6 +30,15 @@ Open `http://127.0.0.1:3000`. On first use, create the local administrator accou
 The demo seeder generates fictional customers, products, orders, leads, activities, and campaign history. Re-running `npm run seed:demo` replaces only rows marked as demo. Campaign and journey actions are simulations; the app does not send real email or connect to an external CRM.
 
 Lead conversion model experiments are documented in [`docs/lead-conversion-model.md`](docs/lead-conversion-model.md). They compare Logistic Regression and HistGradientBoosting on privacy-safe, time-stamped lead snapshots. The all-sheets synthetic workbook has mature 90-day outcomes for an experimental run; its metrics describe only generated data, not real customer behavior. Training inputs and artifacts belong under ignored `data/ml/` and must not be committed.
+
+## Lead scoring (chấm điểm khách hàng tiềm năng)
+
+Đề tài: ứng dụng chấm điểm khách hàng tiềm năng trên dữ liệu CRM. `npm run seed:crm` tạo một CRM du lịch mô phỏng (khách, lead, hoạt động, email, đơn), huấn luyện mô hình hồi quy logistic và chấm điểm các lead đang mở. Ứng dụng có thêm ba màn hình: **Chấm điểm tiềm năng**, **Pipeline lead** và **Mô hình dự đoán**, cùng API `/api/v1` dùng API key (tài liệu tại `/api-docs.html`). Phương pháp, kết quả và kịch bản demo: [docs/lead-scoring.md](docs/lead-scoring.md).
+
+```powershell
+npm run seed:all   # seed:demo rồi seed:crm
+npm run check      # kiểm tra kiểu + kiểm thử
+```
 
 ### Import the all-sheets demo workbook
 

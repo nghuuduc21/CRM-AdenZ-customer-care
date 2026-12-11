@@ -139,7 +139,7 @@ export const FEATURES: FeatureDef[] = [
   { key: 'response_1h', label: 'Sale phản hồi trong 15–60 phút', binary: true, value: (f) => flag(f.response_minutes !== null && f.response_minutes > 15 && f.response_minutes <= 60) },
   { key: 'response_late', label: 'Sale phản hồi sau 1 ngày', binary: true, value: (f) => flag(f.response_minutes !== null && f.response_minutes > 1440) },
   { key: 'no_response', label: 'Chưa được sale liên hệ', binary: true, value: (f) => flag(f.response_minutes === null) },
-  { key: 'touches', label: 'Số lần sale chăm sóc (tối đa 8)', binary: false, value: (f) => Math.min(8, f.touches) },
+  { key: 'touches', label: 'Số lần sale chăm sóc', binary: false, value: (f) => Math.min(8, f.touches) },
   { key: 'replied', label: 'Khách đã phản hồi lại', binary: true, value: (f) => flag(f.replies > 0) },
   { key: 'quote_sent', label: 'Đã gửi báo giá', binary: true, value: (f) => flag(f.quote_sent) },
   { key: 'meeting', label: 'Đã hẹn gặp tư vấn', binary: true, value: (f) => flag(f.meeting) },

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tài liệu API · AdenZ Lead Scoring (demo)</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 960px; margin: 0 auto; }
+  .ep { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; background: var(--card); }
+  .ep summary { padding: 12px 16px; cursor: pointer; display: flex; gap: 12px; align-items: center; }
+  .ep .body { padding: 0 16px 16px; }
+  .verb { font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 4px; color: #fff; min-width: 48px; text-align: center; }
+  .verb.get { background: #175cd3; } .verb.post { background: #2f7d2a; }
+  code.path { font-size: 14px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; font-size: 12px; max-height: 360px; }
+  textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .keybar { position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 0; margin-bottom: 16px; z-index: 2; }
+</style>
+</head>
+<body>
+<main>
+  <div class="keybar"><div class="actions"><b>AdenZ Lead Scoring API</b><span class="pill ok">DEMO</span>
+    <input id="key" type="password" placeholder="Dán API key (adz_demo_…)" style="min-width:300px" autocomplete="off">
+    <a href="/api/v1/openapi.json" target="_blank" rel="noopener">openapi.json</a></div></div>
+  <div id="docs"><p class="loading">Đang tải đặc tả…</p></div>
+</main>
+<script>
+'use strict';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let spec;
+const ref = (r) => r?.$ref ? spec.components.schemas[r.$ref.split('/').pop()] : r;
+function schemaText(s, depth = 0) {
+  s = ref(s);
+  if (!s) return '';
+  if (s.allOf) return s.allOf.map((x) => schemaText(x, depth)).join('');
+  if (s.type === 'array') return schemaText(s.items, depth);
+  if (!s.properties) return '';
+  return Object.entries(s.properties).map(([k, v]) => { v = ref(v) || v; const t = Array.isArray(v.type) ? v.type.join(' | ') : v.type || (v.$ref ? 'object' : ''); return `${'  '.repeat(depth)}${k}: ${t}${v.enum ? ` (${v.enum.join(', ')})` : ''}${v.description ? `  // ${v.description}` : ''}\n${v.type === 'array' || v.properties ? schemaText(v, depth + 1) : ''}`; }).join('');
+}
+async function load() {
+  spec = await (await fetch('/api/v1/openapi.json')).json();
+  const base = spec.servers[0].url;
+  document.getElementById('docs').innerHTML = `<h1>${esc(spec.info.title)}</h1><p class="hint">${esc(spec.info.description)} Xác thực: header <code>X-API-Key</code>. Giới hạn 60 yêu cầu/phút cho mỗi key.</p>` +
+    Object.entries(spec.paths).flatMap(([path, ops]) => Object.entries(ops).map(([verb, op]) => {
+      const id = op.operationId, body = op.requestBody?.content['application/json'], ok = op.responses[200]?.content?.['application/json']?.schema;
+      const params = (op.parameters || []).map((p) => `<label class="f"><span>${esc(p.name)} (${p.in}${p.required ? ', bắt buộc' : ''})${p.description ? ' · ' + esc(p.description) : ''}</span><input data-param="${esc(p.name)}" data-in="${p.in}" value="${p.in === 'path' ? '' : ''}" placeholder="${esc(p.schema?.enum ? p.schema.enum.join(' | ') : p.schema?.type || '')}"></label>`).join('');
+      return `<details class="ep" id="${id}"><summary><span class="verb ${verb}">${verb.toUpperCase()}</span><code class="path">${esc(base + path)}</code><span class="hint" style="margin:0">${esc(op.summary)}</span></summary><div class="body">
+        ${op.description ? `<p>${esc(op.description)}</p>` : ''}${params}
+        ${body ? `<label class="f"><span>Nội dung gửi (JSON)</span><textarea rows="8" data-body>${esc(JSON.stringify(body.example || {}, null, 2))}</textarea></label><details><summary class="hint">Các trường nhận vào</summary><pre>${esc(schemaText(body.schema))}</pre></details>` : ''}
+        ${ok ? `<details><summary class="hint">Các trường trả về</summary><pre>${esc(schemaText(ok))}</pre></details>` : ''}
+        <div class="actions"><button class="primary" data-try="${verb} ${esc(path)}">Gửi thử</button><span class="msg" data-status></span></div>
+        <pre data-curl></pre><pre data-out hidden></pre></div></details>`;
+    })).join('');
+  document.querySelectorAll('.ep').forEach((ep) => { const update = () => (ep.querySelector('[data-curl]').textContent = build(ep).curl); ep.addEventListener('input', update); update(); });
+  document.getElementById('key').addEventListener('input', () => document.querySelectorAll('.ep').forEach((ep) => (ep.querySelector('[data-curl]').textContent = build(ep).curl)));
+  document.querySelectorAll('[data-try]').forEach((b) => (b.onclick = () => run(b.closest('.ep'))));
+}
+function build(ep) {
+  const [verb, path] = ep.querySelector('[data-try]').dataset.try.split(' ');
+  let url = spec.servers[0].url + path; const q = new URLSearchParams();
+  ep.querySelectorAll('[data-param]').forEach((i) => { if (!i.value) return; if (i.dataset.in === 'path') url = url.replace(`{${i.dataset.param}}`, encodeURIComponent(i.value)); else q.set(i.dataset.param, i.value); });
+  if ([...q].length) url += '?' + q;
+  const body = ep.querySelector('[data-body]')?.value;
+  const curl = `curl -X ${verb.toUpperCase()} "${location.origin}${url}" \\\n  -H "X-API-Key: ${document.getElementById('key').value ? 'adz_demo_…' : '<API_KEY>'}"${body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${body.replace(/\s*\n\s*/g, ' ')}'` : ''}`;
+  return { verb, url, body, curl };
+}
+async function run(ep) {
+  const { verb, url, body } = build(ep), out = ep.querySelector('[data-out]'), st = ep.querySelector('[data-status]');
+  st.textContent = 'Đang gửi…';
+  try {
+    const res = await fetch(url, { method: verb.toUpperCase(), headers: { 'X-API-Key': document.getElementById('key').value, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body || undefined });
+    st.textContent = `HTTP ${res.status} · còn ${res.headers.get('X-RateLimit-Remaining') ?? '–'} lượt/phút`;
+    st.className = 'msg ' + (res.ok ? 'ok' : 'err');
+    out.hidden = false; out.textContent = JSON.stringify(await res.json(), null, 2);
+  } catch (e) { st.textContent = e.message; st.className = 'msg err'; }
+}
+try { if (localStorage.getItem('care.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+load().catch((e) => (document.getElementById('docs').innerHTML = `<div class="banner err">${esc(e.message)}</div>`));
+</script>
+</body>
+</html>

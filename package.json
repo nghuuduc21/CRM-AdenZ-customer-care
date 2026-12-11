@@ -18,7 +18,10 @@
     "ml:generate:synthetic": "python ml/generate_synthetic_leads.py",
     "ml:lead": "python ml/train_lead_conversion.py",
     "seed:snapshot": "tsx src/scripts/import-customers.ts \"data/source/aden z_demo_all_sheets_10000.xlsx\"",
-    "seed:all": "npm run seed:demo && npm run seed:snapshot"
+    "seed:all": "npm run seed:demo && npm run seed:crm",
+    "test": "tsx --test test/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "seed:crm": "tsx src/scripts/seed-crm.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

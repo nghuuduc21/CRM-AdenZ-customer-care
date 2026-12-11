@@ -14,6 +14,8 @@ import { createCatalogRouter } from './modules/catalog/catalog.routes.js';
 import { createJourneyRouter } from './modules/journeys/journey.routes.js';
 import { createCampaignRouter } from './modules/campaigns/campaign.routes.js';
 import { createScoringRouter } from './modules/scoring/scoring.routes.js';
+import { createLeadScoringRouter } from './modules/lead-scoring/lead-scoring.routes.js';
+import { createApiKeyAdminRouter, createPublicApiRouter } from './modules/public-api/public-api.routes.js';
 import { seedDemo } from './scripts/demo-seed.service.js';
 
 const runFile = promisify(execFile);
@@ -32,6 +34,8 @@ export async function createApp(database: Pool): Promise<Express> {
     process.env.CARE_COOKIE_SECURE === 'true',
   );
   app.use('/api', authRouter);
+  // Key-authenticated API for other systems; must come before the session check.
+  app.use('/api/v1', createPublicApiRouter(database));
   app.use('/api', requireCareUser(auth));
   app.use('/api', createUsersRouter(database,auth));
   app.use('/api', createSettingsRouter(database,applicationKey));
@@ -42,6 +46,8 @@ export async function createApp(database: Pool): Promise<Express> {
   app.use('/api', createJourneyRouter(database));
   app.use('/api', createCampaignRouter(database));
   app.use('/api', createScoringRouter(database));
+  app.use('/api', createLeadScoringRouter(database));
+  app.use('/api', createApiKeyAdminRouter(database));
 
   app.post('/api/sync', async (request, response) => {
     const user = response.locals.user;

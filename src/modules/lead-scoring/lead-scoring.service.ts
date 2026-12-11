@@ -206,13 +206,17 @@ export function createLeadScoringService(pool: Pool) {
     },
 
     async pipeline(demo: boolean, saleId: number | null) {
+      // Each column is capped on its own, so open leads cannot crowd out closed ones.
       const r = await pool.query(`
-        SELECT l.id,l.code,l.status_title,l.destination,l.pax_count,l.budget_per_pax::float,l.sale_name,c.name AS customer_name,
-          l.updated_at,s.score,s.tier
-        FROM leads l LEFT JOIN customers c ON c.customer_id=l.customer_id LEFT JOIN lead_scores s ON s.lead_id=l.id
-        WHERE l.is_demo=$1 AND ($2::bigint IS NULL OR l.sale_id=$2)
-          AND (l.status_title IN ('Chưa tiếp nhận','Đang xử lý') OR COALESCE(l.updated_at,l.created_at)>=now()-interval '30 days')
-        ORDER BY s.score DESC NULLS LAST,l.updated_at DESC NULLS LAST LIMIT 400`, [demo, saleId]);
+        SELECT * FROM (
+          SELECT l.id,l.code,l.status_title,l.destination,l.pax_count,l.budget_per_pax::float,l.sale_name,c.name AS customer_name,
+            l.updated_at,s.score,s.tier,
+            count(*) OVER (PARTITION BY l.status_title)::int AS column_total,
+            row_number() OVER (PARTITION BY l.status_title ORDER BY s.score DESC NULLS LAST,l.updated_at DESC NULLS LAST,l.id) AS rank
+          FROM leads l LEFT JOIN customers c ON c.customer_id=l.customer_id LEFT JOIN lead_scores s ON s.lead_id=l.id
+          WHERE l.is_demo=$1 AND ($2::bigint IS NULL OR l.sale_id=$2)
+            AND (l.status_title IN ('Chưa tiếp nhận','Đang xử lý') OR COALESCE(l.updated_at,l.created_at)>=now()-interval '30 days')
+        ) ranked WHERE rank<=80 ORDER BY rank`, [demo, saleId]);
       return r.rows;
     },
   };
