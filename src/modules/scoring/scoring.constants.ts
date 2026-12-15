@@ -25,6 +25,9 @@ export type Weights = typeof DEFAULT_WEIGHTS;
  *   structured quote record exists (never both).
  */
 export const RULES_VERSION = 'transparent_rules_v2';
+/** Rule-score levels from the report: nóng ≥ 70, ấm 40–69, nguội < 40. */
+export const RULE_HOT = 70, RULE_WARM = 40;
+export const ruleTier = (score: number) => (score >= RULE_HOT ? 'hot' : score >= RULE_WARM ? 'warm' : 'cold') as 'hot' | 'warm' | 'cold';
 export const RULES_CHANGED = '2026-12-15';
 
 export const CARE_SEGMENTS = {

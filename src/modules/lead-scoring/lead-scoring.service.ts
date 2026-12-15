@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { Weights } from '../scoring/scoring.constants.js';
+import { ruleTier, type Weights } from '../scoring/scoring.constants.js';
 import { DESTINATIONS, OUTCOME_DAYS, REPORT_AGE, SNAPSHOT_AGES, sourceGroup } from './lead-scoring.constants.js';
 import { FEATURES, loadLeadFacts, vectorize, type LeadFacts } from './lead-scoring.features.js';
 import {
@@ -20,17 +20,23 @@ type Tier = 'hot' | 'warm' | 'cold';
 
 // The hand-set scorecard already used by the app (Settings → weights), applied
 // to the same first-week facts so the two methods are compared fairly.
-export function ruleScore(f: LeadFacts, w: Weights) {
-  let p = f.response_minutes === null ? w.status_new : w.status_processing;
-  if (f.quote_sent) p += w.has_quote + w.quote_done;
-  if (f.touches > 0) p += w.touch_14d;
+export function ruleBreakdown(f: LeadFacts, w: Weights) {
+  const parts: { points: number; why: string }[] = [];
+  const add = (points: number, why: string) => { if (points) parts.push({ points, why }); };
+  if (f.response_minutes === null) add(w.status_new, 'lead mới, chưa tiếp nhận');
+  else add(w.status_processing, 'lead đang được tư vấn');
+  if (f.quote_sent) { add(w.has_quote, 'đã có báo giá'); add(w.quote_done, 'báo giá đã tính xong'); }
+  if (f.touches > 0) add(w.touch_14d, 'có tương tác với khách');
   const g = sourceGroup(f.source_name);
-  if (g === 'referral' || g === 'returning') p += w.source_referral;
-  else if (g === 'paid_ads') p += w.source_ads;
-  if (f.has_email && f.has_phone) p += w.has_phone_email;
-  if (f.email_opened) p += w.opened_30d;
-  if (f.email_clicked) p += w.clicked_30d;
-  return Math.max(0, Math.min(100, p));
+  if (g === 'referral' || g === 'returning') add(w.source_referral, 'nguồn giới thiệu / khách cũ');
+  else if (g === 'paid_ads') add(w.source_ads, 'nguồn quảng cáo');
+  if (f.has_email && f.has_phone) add(w.has_phone_email, 'có đủ số điện thoại và email');
+  if (f.email_opened) add(w.opened_30d, 'mở email');
+  if (f.email_clicked) add(w.clicked_30d, 'bấm email');
+  return parts;
+}
+export function ruleScore(f: LeadFacts, w: Weights) {
+  return Math.max(0, Math.min(100, ruleBreakdown(f, w).reduce((a, p) => a + p.points, 0)));
 }
 
 function evaluate(p: number[], y: number[], threshold: number) {
@@ -99,6 +105,16 @@ export function createLeadScoringService(pool: Pool) {
       const modelP = test.map((f) => predict(trial, vectorize(f)));
       const ruleP = test.map((f) => ruleScore(f, weights) / 100);
       const ruleHot = quantile(trainReport.map((f) => ruleScore(f, weights) / 100), 1 - HOT_SHARE);
+      // Agreement on the test leads: rule level (report thresholds 70/40) x model level (same shares
+      // as in production), with who actually booked; answers "when they disagree, who is right?".
+      const trialTrain = trainReport.map((f) => predict(trial, vectorize(f)));
+      const warmCut = quantile(trialTrain, 1 - HOT_SHARE - WARM_SHARE);
+      const agreement: Record<string, { leads: number; bookings: number }> = {};
+      test.forEach((f, i) => {
+        const key = `${ruleTier(ruleScore(f, weights))}:${modelP[i] >= hotCut ? 'hot' : modelP[i] >= warmCut ? 'warm' : 'cold'}`;
+        const cell = (agreement[key] ??= { leads: 0, bookings: 0 });
+        cell.leads += 1; cell.bookings += yTest[i];
+      });
 
       // Deploy a model refitted on every labelled snapshot; report the held-out test.
       const final = fit(snapshots);
@@ -117,6 +133,7 @@ export function createLeadScoringService(pool: Pool) {
           train_period: range(trainReport), test_period: range(test),
         },
         thresholds: stored.thresholds,
+        agreement,
         model: evaluate(modelP, yTest, hotCut),
         rules: evaluate(ruleP, yTest, ruleHot),
         factors: FEATURES.map((d, j) => ({ key: d.key, label: d.label, binary: d.binary, weight: final.weights[j], odds_ratio: oddsRatio(final, j) }))

@@ -8,6 +8,7 @@ import { factsFromInput } from './lead-scoring.input.js';
 import { createLeadScoringService, ruleScore, scoreFacts } from './lead-scoring.service.js';
 import { createLeadWorkflow } from './lead-scoring.workflow.js';
 import { createLeadKpi } from './lead-scoring.kpi.js';
+import { createLeadCompare } from './lead-scoring.compare.js';
 
 // The demo partition: this learning project only ever reads and writes is_demo rows.
 const DEMO = true;
@@ -146,6 +147,11 @@ export function createLeadScoringRouter(pool: Pool) {
   });
 
   const kpi = createLeadKpi(pool);
+  const compare = createLeadCompare(pool);
+  router.get('/lead-scoring/compare', async (_request, response) => {
+    if (!allow(response, ['admin', 'boss', 'marketing'])) return;
+    try { response.json(await compare.report(DEMO, await weights())); } catch (error) { fail(response, error, 'Không thể so sánh hai cách chấm điểm.'); }
+  });
   router.get('/lead-scoring/kpi', async (_request, response) => {
     if (!allow(response, ['admin', 'boss'])) return;
     try { response.json(await kpi.report(DEMO)); } catch (error) { fail(response, error, 'Không thể tính chỉ số vận hành.'); }
