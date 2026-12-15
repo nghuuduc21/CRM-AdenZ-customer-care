@@ -13,7 +13,6 @@ import { createLeadCompare } from './lead-scoring.compare.js';
 // The demo partition: this learning project only ever reads and writes is_demo rows.
 const DEMO = true;
 const ACTIVITY_TYPES: Record<string, string> = { call: 'Gọi điện', zalo: 'Nhắn Zalo', email: 'Gửi email', quote: 'Gửi báo giá', meeting: 'Hẹn gặp tư vấn', reply: 'Khách phản hồi' };
-const MANAGERS = ['admin', 'boss', 'marketing'];
 
 const user = (response: Response) => response.locals.user as CareUser;
 const ownSale = (response: Response) => (user(response).role === 'sale' ? user(response).saleId ?? -1 : null);
@@ -128,7 +127,7 @@ export function createLeadScoringRouter(pool: Pool) {
   });
 
   router.post('/lead-scoring/train', async (_request, response) => {
-    if (!MANAGERS.includes(user(response).role)) { response.status(403).json({ error: 'Vai trò hiện tại không được huấn luyện mô hình.' }); return; }
+    if (user(response).role !== 'admin') { response.status(403).json({ error: 'Chỉ quản trị được học lại mô hình.' }); return; }
     try {
       const result = await service.train(DEMO, user(response).username, await weights());
       await pool.query(`INSERT INTO care_audit(actor,action,detail) VALUES($1,'lead_model.train',$2::jsonb)`, [user(response).username, JSON.stringify(result)]);

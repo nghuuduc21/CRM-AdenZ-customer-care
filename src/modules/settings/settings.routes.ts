@@ -57,7 +57,7 @@ export function createSettingsRouter(pool:Pool,key:Buffer){
   });
 
   router.put('/settings/weights',async(request,response)=>{
-    const user=response.locals.user as CareUser;if(!manager(user)){response.status(403).json({error:'Vai trò hiện tại không được đổi trọng số.'});return;}
+    const user=response.locals.user as CareUser;if(user.role!=='admin'){response.status(403).json({error:'Chỉ quản trị được đổi trọng số.'});return;}
     try{
       const settings=await service.load(),weights={...settings.weights};
       for(const name of Object.keys(weights) as (keyof typeof weights)[])weights[name]=integer(request.body?.[name],-100,100,`Trọng số ${name}`);

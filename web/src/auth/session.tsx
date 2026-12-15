@@ -20,7 +20,7 @@ interface SessionValue {
   isAdmin: boolean;
   viewAs: ViewAs | null;
   setViewAs: (v: ViewAs | null) => void;
-  /** Marketing, managers and admin may retrain the model. */
+  /** Only the admin retrains the model (Mô hình chấm điểm). */
   canTrain: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     user, needsSetup, loading, demoMode, refresh, isAdmin, viewAs: view, setViewAs, role,
     saleId: user?.role === 'sale' ? user.saleId : view?.role === 'sale' ? view.saleId : null,
     saleName: user?.role === 'sale' ? user.name : view?.role === 'sale' ? view.saleName : null,
-    canTrain: !!role && ['admin', 'boss', 'marketing'].includes(role),
+    canTrain: role === 'admin',
     signOut: async () => { await post('/api/logout'); setUser(null); },
   };
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

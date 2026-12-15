@@ -14,3 +14,4 @@ uploads/
 *.log
 __pycache__/
 *.pyc
+docs/bao-cao/

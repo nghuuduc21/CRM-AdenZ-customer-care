@@ -20,6 +20,7 @@
     "seed:snapshot": "tsx src/scripts/import-customers.ts \"data/source/aden z_demo_all_sheets_10000.xlsx\"",
     "seed:all": "npm run seed:demo && npm run seed:crm",
     "test": "tsx --test test/*.test.ts",
+    "report": "tsx src/scripts/report.ts",
     "test:bang": "tsx --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test/report-markdown.mjs --test-reporter-destination=docs/ket-qua-kiem-thu.md test/*.test.ts",
     "check": "npm run typecheck && npm test",
     "seed:crm": "tsx src/scripts/seed-crm.ts",

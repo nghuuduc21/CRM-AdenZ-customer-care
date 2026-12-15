@@ -1,0 +1,74 @@
+# AdenZ Care: vận hành hằng ngày
+
+Tài liệu này mô tả hệ thống chạy thật như thế nào: ai dùng màn hình nào, dữ liệu đến từ đâu, phần nào tự động, phần nào
+cần người làm. Số liệu chứng minh cho báo cáo nằm trong file tạo bằng `npm run report`, không nằm ở đây.
+
+## Một ngày của từng vai trò
+
+| Vai trò | Mở màn hình | Làm gì |
+| :-- | :-- | :-- |
+| Sale | **Hôm nay** | Gọi khách từ trên xuống: khách mới chưa ai gọi, rồi khách rất tiềm năng, rồi khách cần gửi báo giá. Sau mỗi cuộc gọi bấm "Đã gọi", "Đã gửi báo giá"… để ghi lại. |
+| Sale | **Khách tiềm năng** | Xem toàn bộ khách mình phụ trách, chuyển sang "Theo giai đoạn" để kéo thẻ khi khách đổi tình trạng (hủy thì chọn lý do). |
+| Sale | **Khách hàng** | Trước khi gọi khách cũ: xem khách thuộc phân khúc nào (VIP, Ngủ đông…) và đã đi tour gì. |
+| Marketing | **Nguồn khách** | Xem nguồn nào mang khách tốt; khách "Theo dõi thêm" được nuôi bằng email, ai mở hoặc bấm email thì giao lại cho sale. |
+| Marketing | **Khách hàng** | Chọn nhóm khách theo phân khúc cho chiến dịch (ví dụ khách Cần giữ chân, khách Ngủ đông). |
+| Quản lý | **Tổng quan** | Doanh thu dự kiến, đơn chốt, cảnh báo cần chú ý, sale nào đang quá tải. |
+| Quản lý | **Chỉ số vận hành** | Mỗi tháng một lần: tốc độ phản hồi, tỷ lệ tiếp nhận, báo giá, chuyển đổi, tác vụ quá hạn, so theo từng sale. |
+| Quản trị | **Mô hình chấm điểm** | Xem mô hình đang dùng có còn tốt không; học lại khi có thêm dữ liệu. |
+
+## Dữ liệu đi qua hệ thống
+
+```
+CRM (Tourwell)  ──đọc──▶  AdenZ Care  ──▶  điểm quy tắc · phân khúc RFM · khả năng mua 90 ngày
+                              ▲                         │
+          sale ghi lại việc đã làm ◀──── màn hình theo vai trò
+```
+
+1. **Dữ liệu vào.** Khách, lead, hoạt động, báo giá và đơn hàng lấy từ CRM. Bản lớp học dùng CRM mô phỏng (`npm run seed:all`);
+   bản thật đọc từ Tourwell, **chỉ đọc**, không ghi ngược.
+2. **Chấm điểm.** Khi sale ghi lại một việc (gọi, báo giá, hẹn gặp, đổi giai đoạn), khả năng mua của lead đó được tính lại ngay.
+   Điểm quy tắc và phân khúc RFM của toàn bộ khách được tính lại bằng nút "Chấm điểm lại" (quản trị, quản lý, marketing).
+3. **Học lại mô hình.** Quản trị bấm "Học lại" ở màn hình Mô hình chấm điểm. Hệ thống học trên lead cũ, kiểm tra trên lead mới hơn,
+   rồi chấm lại toàn bộ lead đang mở.
+
+## Phần tự động và phần cần người làm
+
+| Việc | Bản lớp học | Khi chạy thật |
+| :-- | :-- | :-- |
+| Tính lại khả năng mua khi có hoạt động mới | Tự động | Tự động |
+| Chấm điểm quy tắc và phân khúc toàn bộ khách | Bấm nút | Tự chạy mỗi đêm |
+| Học lại mô hình | Bấm nút | Mỗi tháng; chỉ thay mô hình mới khi kết quả kiểm tra không kém mô hình cũ |
+| Đồng bộ dữ liệu CRM | Dữ liệu mô phỏng | Đọc Tourwell định kỳ |
+| Xuất báo cáo | `npm run report` | Không cần |
+
+## Ai được làm gì
+
+| | Sale | Marketing | Quản lý | Quản trị |
+| :-- | :-: | :-: | :-: | :-: |
+| Xem và ghi lại việc với khách của mình | ✓ | | ✓ | ✓ |
+| Xem mọi khách | | ✓ | ✓ | ✓ |
+| Giao khách cho sale | | ✓ | ✓ | ✓ |
+| Chấm điểm lại toàn bộ | | ✓ | ✓ | ✓ |
+| Chỉ số vận hành | | | ✓ | ✓ |
+| Học lại mô hình, đổi trọng số điểm quy tắc | | | | ✓ |
+
+## Hai chế độ chạy
+
+- `DEMO_MODE=true` (mặc định, dùng khi trình bày): quản trị có ô "Xem như" để xem màn hình của từng vai trò, có nhãn "Dữ liệu mô phỏng".
+- `DEMO_MODE=false`: giao diện đúng như nhân viên dùng. Nút "?" trên thanh trên cùng vẫn bật được hướng dẫn trên từng trang.
+
+## Đưa vào AdenZ Care thật
+
+Ứng dụng AdenZ Care thật đã chạy tại công ty. Bản lớp học được làm cùng giao diện và cùng cách tổ chức code để chuyển các phần sau sang:
+
+1. Điểm quy tắc v2 và phân khúc RFM (bảng `customer_insights`).
+2. Mô hình khả năng mua 90 ngày và lý do (bảng `lead_model_runs`, `lead_scores`).
+3. Màn hình Hôm nay, Khách tiềm năng, Chỉ số vận hành.
+
+Việc cần làm trước khi chạy thật:
+
+- Kết nối Tourwell chỉ đọc thay cho dữ liệu mô phỏng, đối chiếu tên trạng thái lead và đơn hàng.
+- Lịch chạy tự động: chấm điểm mỗi đêm, học lại hằng tháng kèm điều kiện chỉ thay khi không kém hơn.
+- Tài khoản theo từng nhân viên, gắn sale với người dùng.
+- Sao lưu cơ sở dữ liệu hằng ngày và thử khôi phục.
+- Chạy song song 1–2 tháng: sale vẫn làm như cũ, so sánh danh sách "Hôm nay" với kết quả thật trước khi dùng chính thức.

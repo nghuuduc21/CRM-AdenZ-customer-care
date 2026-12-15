@@ -14,7 +14,7 @@ import { ROLE_LABEL, TIER_LABEL, type Role, type Tier } from '../lib/labels';
 import { useThemeMode, type ThemeMode } from './theme';
 
 /*
- * Dashboard frame, the same as AdenZ Care: a slim dark-green icon rail that widens on hover and
+ * Dashboard frame: a slim dark-green icon rail that widens on hover and
  * pushes the page; top right: lead search, display mode and the account menu.
  */
 
