@@ -56,7 +56,7 @@ export function LoginPage() {
       <aside className="care-login-brand">
         <div className="care-login-logo"><img src="/logo.png" alt="AdenZ Travel" /></div>
         <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto', marginBottom: 'auto', paddingBottom: 120 }}>
-          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.3 }}>AdenZ Lead Scoring</div>
+          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.3 }}>AdenZ Care</div>
           <div style={{ fontSize: 17, opacity: 0.88, marginTop: 12, maxWidth: 380, lineHeight: 1.55 }}>Chấm điểm khách hàng tiềm năng trên dữ liệu CRM.</div>
         </div>
         <JourneyArt />

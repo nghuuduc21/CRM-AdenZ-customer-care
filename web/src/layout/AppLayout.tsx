@@ -3,12 +3,12 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Select, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  ApartmentOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, ExperimentOutlined, HistoryOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
-  NotificationOutlined, PhoneOutlined, ProjectOutlined, QuestionCircleOutlined, SearchOutlined, SunOutlined, SwapOutlined, TeamOutlined,
+  ClusterOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
+  NotificationOutlined, PhoneOutlined, QuestionCircleOutlined, SearchOutlined, SettingOutlined, SunOutlined, TeamOutlined,
 } from '@ant-design/icons';
 import { get } from '../api/client';
 import { HOME, useSession } from '../auth/session';
-import { resetIntros } from '../components/PageIntro';
+import { setHelp, useHelp } from '../components/PageIntro';
 import { loadOptions } from '../pages/lead-scoring/lead.api';
 import { ROLE_LABEL, TIER_LABEL, type Role, type Tier } from '../lib/labels';
 import { useThemeMode, type ThemeMode } from './theme';
@@ -16,40 +16,29 @@ import { useThemeMode, type ThemeMode } from './theme';
 /*
  * Dashboard frame, the same as AdenZ Care: a slim dark-green icon rail that widens on hover and
  * pushes the page; top right: lead search, display mode and the account menu.
- * Items with `href` open pages outside this interface (API docs, the earlier screens).
  */
 
 const RAIL = 76, OPEN = 252, GUTTER = 12, ICON_COL = RAIL - GUTTER * 2; // 52
 const HEADER = 64;
 
-type Item = { to: string; icon: ReactNode; label: string; href?: boolean };
+type Item = { to: string; icon: ReactNode; label: string; also?: string[] };
 type Section = { group?: string; items: Item[] };
 const I = {
-  today: { to: '/hom-nay', icon: <PhoneOutlined />, label: 'Hôm nay gọi ai' },
-  overview: { to: '/tong-quan', icon: <DashboardOutlined />, label: 'Tổng quan kinh doanh' },
-  marketing: { to: '/marketing', icon: <NotificationOutlined />, label: 'Nguồn khách & nuôi dưỡng' },
-  leads: { to: '/khach-tiem-nang', icon: <TeamOutlined />, label: 'Khách tiềm năng' },
-  segments: { to: '/phan-khuc', icon: <ClusterOutlined />, label: 'Khách hàng & phân khúc' },
-  pipeline: { to: '/pipeline-lead', icon: <ProjectOutlined />, label: 'Pipeline' },
+  today: { to: '/hom-nay', icon: <PhoneOutlined />, label: 'Hôm nay' },
+  overview: { to: '/tong-quan', icon: <DashboardOutlined />, label: 'Tổng quan' },
+  leads: { to: '/khach-tiem-nang', icon: <TeamOutlined />, label: 'Khách tiềm năng', also: ['/pipeline-lead'] },
+  customers: { to: '/phan-khuc', icon: <ClusterOutlined />, label: 'Khách hàng' },
+  sources: { to: '/marketing', icon: <NotificationOutlined />, label: 'Nguồn khách' },
   kpi: { to: '/chi-so', icon: <LineChartOutlined />, label: 'Chỉ số vận hành' },
-  compare: { to: '/so-sanh', icon: <SwapOutlined />, label: 'So sánh quy tắc & mô hình' },
-  model: { to: '/hieu-qua', icon: <ExperimentOutlined />, label: 'Hiệu quả đánh giá' },
-  process: { to: '/quy-trinh', icon: <ApartmentOutlined />, label: 'Quy trình' },
-  api: { to: '/api-docs.html', icon: <ApiOutlined />, label: 'Tài liệu API', href: true },
-  classic: { to: '/classic.html', icon: <HistoryOutlined />, label: 'Màn hình cũ', href: true },
+  model: { to: '/hieu-qua', icon: <SettingOutlined />, label: 'Mô hình chấm điểm' },
 } satisfies Record<string, Item>;
 
-/** Each role starts on its own screen and sees only what it works with. */
+/** Each role sees only the screens of its own daily work. */
 const NAV: Record<Role, Section[]> = {
-  sale: [{ items: [I.today, I.leads, I.pipeline, I.segments] }, { group: 'Tìm hiểu', items: [I.process] }],
-  boss: [{ items: [I.overview, I.leads, I.segments, I.pipeline, I.today] }, { group: 'Phân tích', items: [I.kpi, I.marketing, I.model, I.compare] }, { group: 'Tìm hiểu', items: [I.process] }],
-  marketing: [{ items: [I.marketing, I.segments, I.leads] }, { group: 'Phân tích', items: [I.model, I.compare] }, { group: 'Tìm hiểu', items: [I.process] }],
-  admin: [
-    { items: [I.process, I.overview, I.today, I.marketing] },
-    { group: 'Dữ liệu', items: [I.leads, I.segments, I.pipeline] },
-    { group: 'Phân tích', items: [I.kpi, I.model, I.compare] },
-    { group: 'Khác', items: [I.api, I.classic] },
-  ],
+  sale: [{ items: [I.today, I.leads, I.customers] }],
+  marketing: [{ items: [I.sources, I.customers, I.leads] }],
+  boss: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }],
+  admin: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }, { group: 'Quản trị', items: [I.model] }],
 };
 
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'Sáng', dark: 'Tối', system: 'Theo máy' };
@@ -87,11 +76,11 @@ function Rail({ wide, onGo }: { wide: boolean; onGo?: (to: string) => void }) {
         {wide ? (
           <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ background: '#fff', borderRadius: 10, padding: '6px 10px', display: 'flex' }}><img src="/logo.png" alt="AdenZ Travel" style={{ height: 28 }} /></span>
-            <span style={{ fontWeight: 700, color: '#fff', fontSize: 17 }}>Lead</span>
+            <span style={{ fontWeight: 700, color: '#fff', fontSize: 17 }}>Care</span>
           </span>
         ) : (
           // The "A" of the AdenZ logo itself (in logo.png, 800×214, it spans x 30–220), on a white tile.
-          <span aria-label="AdenZ Lead Scoring" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, background: '#fff', borderRadius: 10 }}>
+          <span aria-label="AdenZ Care" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, background: '#fff', borderRadius: 10 }}>
             <span style={{ display: 'block', width: 28, height: 31, overflow: 'hidden' }}>
               <img src="/logo.png" alt="" style={{ height: 31, marginLeft: -4, maxWidth: 'none', display: 'block' }} />
             </span>
@@ -109,8 +98,8 @@ function Rail({ wide, onGo }: { wide: boolean; onGo?: (to: string) => void }) {
               </div>
             )}
             {section.items.map((item) => (
-              <RailRow key={item.to} wide={wide} icon={item.icon} label={item.label} active={current === item.to}
-                onClick={() => (item.href ? window.open(item.to, '_blank', 'noopener') : onGo ? onGo(item.to) : navigate(item.to))} />
+              <RailRow key={item.to} wide={wide} icon={item.icon} label={item.label} active={current === item.to || !!('also' in item && item.also?.includes(current))}
+                onClick={() => (onGo ? onGo(item.to) : navigate(item.to))} />
             ))}
           </div>
         ))}
@@ -151,11 +140,11 @@ interface SaleOption { id: number; name: string; open_leads: number }
 
 /** Admin only: look at the app as a manager, marketing or one sale (for presenting the workflow). */
 function ViewAsPicker({ compact }: { compact: boolean }) {
-  const { isAdmin, viewAs, setViewAs } = useSession();
+  const { isAdmin, demoMode, viewAs, setViewAs } = useSession();
   const navigate = useNavigate();
   const [sales, setSales] = useState<SaleOption[]>([]);
-  useEffect(() => { if (isAdmin) get<SaleOption[]>('/api/lead-scoring/sales').then(setSales).catch(() => setSales([])); }, [isAdmin]);
-  if (!isAdmin) return null;
+  useEffect(() => { if (isAdmin && demoMode) get<SaleOption[]>('/api/lead-scoring/sales').then(setSales).catch(() => setSales([])); }, [isAdmin, demoMode]);
+  if (!isAdmin || !demoMode) return null;
   const value = !viewAs ? 'admin' : viewAs.role === 'sale' ? `sale:${viewAs.saleId}` : viewAs.role;
   const pick = (v: string) => {
     if (v === 'admin') { setViewAs(null); navigate(HOME.admin); return; }
@@ -181,7 +170,8 @@ function ViewAsPicker({ compact }: { compact: boolean }) {
 }
 
 function HeaderTools({ compact }: { compact: boolean }) {
-  const { user, signOut } = useSession();
+  const { user, signOut, demoMode } = useSession();
+  const help = useHelp();
   const { mode, setMode } = useThemeMode();
   const navigate = useNavigate();
   const [searching, setSearching] = useState(false);
@@ -194,14 +184,13 @@ function HeaderTools({ compact }: { compact: boolean }) {
     items: [
       { key: 'who', disabled: true, label: <div style={{ lineHeight: 1.35, padding: '2px 0' }}><div style={{ fontWeight: 600, color: 'var(--text)' }}>{user?.name}</div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{user ? ROLE_LABEL[user.role] : ''}{user?.email ? ` · ${user.email}` : ''}</Typography.Text></div> },
       { type: 'divider' },
-      { key: 'help', icon: <QuestionCircleOutlined />, label: 'Hiện lại hướng dẫn trên các trang' },
       { key: 'out', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
     ],
-    onClick: ({ key }) => { if (key === 'out') signOut(); if (key === 'help') { resetIntros(); window.location.reload(); } },
+    onClick: ({ key }) => { if (key === 'out') signOut(); },
   };
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 4 : 10 }}>
-      {!compact && <Tag color="orange" style={{ marginInlineEnd: 4 }}>Dữ liệu mô phỏng</Tag>}
+      {demoMode && !compact && <Tag color="orange" style={{ marginInlineEnd: 4 }}>Dữ liệu mô phỏng</Tag>}
       <ViewAsPicker compact={compact} />
       {compact ? (
         <>
@@ -211,6 +200,9 @@ function HeaderTools({ compact }: { compact: boolean }) {
           </Modal>
         </>
       ) : <div style={{ width: 340 }}><GlobalSearch /></div>}
+      <Tooltip title={help ? 'Ẩn hướng dẫn' : 'Hướng dẫn trên từng trang'}>
+        <Button type={help ? 'primary' : 'text'} ghost={help} aria-label="Hướng dẫn" aria-pressed={help} icon={<QuestionCircleOutlined style={{ fontSize: 20 }} />} onClick={() => setHelp(!help)} />
+      </Tooltip>
       <Dropdown menu={themeMenu} trigger={['click']} placement="bottomRight">
         <Tooltip title={`Hiển thị: ${THEME_LABEL[mode]}`}><Button type="text" aria-label="Chế độ hiển thị" icon={<span style={{ fontSize: 20 }}>{THEME_ICON[mode]}</span>} /></Tooltip>
       </Dropdown>

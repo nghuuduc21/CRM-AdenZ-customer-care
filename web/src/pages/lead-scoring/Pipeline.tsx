@@ -6,6 +6,7 @@ import { PageIntro } from '../../components/PageIntro';
 import { useSession } from '../../auth/session';
 import type { Tier } from '../../lib/labels';
 import { LeadDrawer } from './LeadDrawer';
+import { LeadViewSwitch } from './LeadViewSwitch';
 import { ScoreBadge } from './LeadParts';
 import { loadOptions } from './lead.api';
 
@@ -57,7 +58,7 @@ export function PipelinePage() {
 
   return (
     <>
-      <PageHeader title="Pipeline" description={saleName ? `Khách của ${saleName}` : undefined} />
+      <PageHeader title="Khách tiềm năng" description={saleName ? `Khách của ${saleName}` : undefined} extra={<LeadViewSwitch value="board" />} />
       <PageIntro id="pipeline">
         Mỗi cột là một giai đoạn làm việc với khách. Kéo thẻ khách sang cột khác khi tình trạng thay đổi; nếu khách không mua nữa, kéo sang
         "Đã hủy" và chọn lý do. Con số trên thẻ là khả năng đặt tour. Hai cột cuối chỉ hiện khách chốt hoặc hủy trong 30 ngày gần đây.

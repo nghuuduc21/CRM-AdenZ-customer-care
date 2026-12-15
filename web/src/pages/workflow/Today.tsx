@@ -108,7 +108,7 @@ export function TodayPage() {
 
   return (
     <>
-      <PageHeader title="Hôm nay gọi ai"
+      <PageHeader title="Hôm nay"
         description={pickedName ? `Danh sách việc của ${pickedName}` : undefined}
         extra={role !== 'sale' && !saleId && (
           <Select style={{ width: 240 }} value={picked ?? undefined} placeholder="Chọn sale" onChange={(v) => setParams({ sale: String(v) })}

@@ -42,9 +42,9 @@ export function ModelPage() {
     }
   };
 
-  if (!data) return <><PageHeader title="Hiệu quả đánh giá" /><Skeleton active paragraph={{ rows: 12 }} /></>;
+  if (!data) return <><PageHeader title="Mô hình chấm điểm" /><Skeleton active paragraph={{ rows: 12 }} /></>;
   const active = data.active;
-  if (!active) return <><PageHeader title="Hiệu quả đánh giá" /><Card><Empty description="Hệ thống chưa học từ dữ liệu">{canTrain && <Button type="primary" loading={training} onClick={train}>Học từ dữ liệu</Button>}</Empty></Card></>;
+  if (!active) return <><PageHeader title="Mô hình chấm điểm" /><Card><Empty description="Hệ thống chưa học từ dữ liệu">{canTrain && <Button type="primary" loading={training} onClick={train}>Học từ dữ liệu</Button>}</Empty></Card></>;
 
   const m = active.metrics, ds = m.dataset, mm = m.model, rr = m.rules, c = mm.confusion_at_hot;
   const top20 = (e: typeof mm) => e.lift[1]?.captured ?? null;
@@ -53,7 +53,7 @@ export function ModelPage() {
 
   return (
     <>
-      <PageHeader title="Hiệu quả đánh giá" description={`Kiểm chứng trên ${ds.test_leads} khách gần đây nhất mà hệ thống chưa từng thấy khi học`} />
+      <PageHeader title="Mô hình chấm điểm" description={`Kiểm chứng trên ${ds.test_leads} khách gần đây nhất mà hệ thống chưa từng thấy khi học`} />
       <PageIntro id="model">
         Trang này trả lời câu hỏi: <b>đánh giá của hệ thống có đáng tin không?</b> Hệ thống học từ khách cũ (đã biết ai mua, ai không),
         rồi được kiểm tra trên nhóm khách mới hơn để xem dự đoán có đúng không, và so với cách cộng điểm thủ công trước đây.

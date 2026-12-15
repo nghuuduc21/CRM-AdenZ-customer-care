@@ -30,7 +30,7 @@ export function OverviewPage() {
     get<{ sources: SourceRow[] }>('/api/lead-scoring/marketing').then((m) => setSources(m.sources)).catch(() => setSources([]));
   }, []);
 
-  if (!data) return <><PageHeader title="Tổng quan kinh doanh" /><Skeleton active paragraph={{ rows: 10 }} /></>;
+  if (!data) return <><PageHeader title="Tổng quan" /><Skeleton active paragraph={{ rows: 10 }} /></>;
   const closed = data.won + data.lost;
   const alerts = [
     data.hot_not_contacted > 0 && { text: `${data.hot_not_contacted} khách rất tiềm năng chưa được liên hệ`, to: '/khach-tiem-nang?nhom=hot' },
@@ -39,7 +39,7 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Tổng quan kinh doanh" />
+      <PageHeader title="Tổng quan" />
       <PageIntro id="overview">
         Màn hình này dành cho <b>quản lý kinh doanh</b>: xem đội sale đang có bao nhiêu khách tiềm năng, đã chốt được bao nhiêu,
         và ai cần hỗ trợ. Bấm vào một sale để xem danh sách việc hôm nay của người đó.

@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { PageIntro } from '../../components/PageIntro';
 import { TIER_HINT, TIER_LABEL, date, shortVnd, type Tier } from '../../lib/labels';
 import { LeadDrawer } from './LeadDrawer';
+import { LeadViewSwitch } from './LeadViewSwitch';
 import { ScoreBadge, TierTag, concernLine, reasonLine } from './LeadParts';
 import type { LeadRow, TierSummary } from './lead.api';
 
@@ -70,7 +71,7 @@ export function LeadsPage() {
 
   return (
     <>
-      <PageHeader title="Khách tiềm năng" description={saleName ? `Khách của ${saleName}` : undefined} />
+      <PageHeader title="Khách tiềm năng" description={saleName ? `Khách của ${saleName}` : undefined} extra={<LeadViewSwitch value="list" />} />
       <PageIntro id="leads">
         Toàn bộ khách đang theo đuổi, xếp từ khả năng đặt tour cao đến thấp. Bấm một ô bên dưới để lọc theo mức, bấm một khách để xem chi tiết và ghi lại việc đã làm.
       </PageIntro>

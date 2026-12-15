@@ -30,7 +30,7 @@ export function MarketingPage() {
     try {
       const note = s.clicked ? 'Khách bấm vào link trong email nuôi dưỡng.' : 'Khách mở email nuôi dưỡng.';
       const r = await post<{ sale_name: string }>(`/api/lead-scoring/leads/${s.id}/handoff`, { note });
-      message.success(`Đã giao ${s.customer_name} cho ${r.sale_name}. Khách sẽ hiện ở đầu danh sách "Hôm nay gọi ai" của sale.`);
+      message.success(`Đã giao ${s.customer_name} cho ${r.sale_name}. Khách sẽ hiện ở đầu màn hình "Hôm nay" của sale.`);
       await load();
     } catch (e) {
       message.error((e as Error).message);
@@ -39,14 +39,14 @@ export function MarketingPage() {
     }
   };
 
-  if (!data) return <><PageHeader title="Nguồn khách & nuôi dưỡng" /><Skeleton active paragraph={{ rows: 10 }} /></>;
+  if (!data) return <><PageHeader title="Nguồn khách" /><Skeleton active paragraph={{ rows: 10 }} /></>;
   const rated = data.sources.filter((r) => r.matured >= MIN_MATURED).map((r) => ({ ...r, rate: r.won / r.matured })).sort((a, b) => b.rate - a.rate);
   const best = rated[0], worst = rated.at(-1);
   const totalNurture = data.nurture.reduce((n, g) => n + g.leads, 0);
 
   return (
     <>
-      <PageHeader title="Nguồn khách & nuôi dưỡng" />
+      <PageHeader title="Nguồn khách" />
       <PageIntro id="marketing" steps={[
         'Xem nguồn nào mang lại khách đặt tour để phân bổ ngân sách quảng cáo.',
         'Khách ở mức "Theo dõi thêm" chưa sẵn sàng mua: gửi email nuôi dưỡng theo điểm đến họ quan tâm.',

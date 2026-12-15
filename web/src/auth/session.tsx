@@ -10,6 +10,8 @@ interface SessionValue {
   user: User | null;
   needsSetup: boolean;
   loading: boolean;
+  /** Presenting tools on (view-as, simulated-data badge). Off: the app as staff will use it. */
+  demoMode: boolean;
   /** The role whose screens are shown: the user's own, or the admin's "view as". */
   role: Role | null;
   /** The sale whose leads are shown (a sale's own, or the one picked in "view as"). */
@@ -24,7 +26,7 @@ interface SessionValue {
   signOut: () => Promise<void>;
 }
 
-const KEY = 'lead.viewAs';
+const KEY = 'care.viewAs';
 const readViewAs = (): ViewAs | null => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -32,12 +34,14 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [viewAs, setViewAsState] = useState<ViewAs | null>(readViewAs);
 
   const refresh = useCallback(async () => {
-    const session = await get<{ user: User | null; needsSetup: boolean }>('/api/session');
+    const session = await get<{ user: User | null; needsSetup: boolean; demoMode?: boolean }>('/api/session');
     setUser(session.user);
+    setDemoMode(!!session.demoMode);
     setNeedsSetup(session.needsSetup);
   }, []);
 
@@ -52,10 +56,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = user?.role === 'admin';
-  const view = isAdmin ? viewAs : null;
+  const view = isAdmin && demoMode ? viewAs : null;
   const role = user ? view?.role ?? user.role : null;
   const value: SessionValue = {
-    user, needsSetup, loading, refresh, isAdmin, viewAs: view, setViewAs, role,
+    user, needsSetup, loading, demoMode, refresh, isAdmin, viewAs: view, setViewAs, role,
     saleId: user?.role === 'sale' ? user.saleId : view?.role === 'sale' ? view.saleId : null,
     saleName: user?.role === 'sale' ? user.name : view?.role === 'sale' ? view.saleName : null,
     canTrain: !!role && ['admin', 'boss', 'marketing'].includes(role),
@@ -71,4 +75,4 @@ export function useSession(): SessionValue {
 }
 
 /** Where each role starts. */
-export const HOME: Record<Role, string> = { sale: '/hom-nay', boss: '/tong-quan', marketing: '/marketing', admin: '/quy-trinh' };
+export const HOME: Record<Role, string> = { sale: '/hom-nay', boss: '/tong-quan', marketing: '/marketing', admin: '/tong-quan' };

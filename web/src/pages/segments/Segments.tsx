@@ -115,7 +115,7 @@ export function SegmentsPage() {
 
   return (
     <>
-      <PageHeader title="Khách hàng & phân khúc"
+      <PageHeader title="Khách hàng"
         description={saleId ? `Khách do ${saleName} phụ trách, gồm cả khách đã mua trước đây` : 'Giá trị đã mua (RFM) và nhu cầu hiện tại, xem cùng lúc để chọn cách chăm sóc'}
         extra={['admin', 'boss', 'marketing'].includes(role ?? '') && (
           <Flex align="center" gap={10}>
