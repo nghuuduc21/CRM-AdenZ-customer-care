@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Tag, Tooltip, Typography } from 'antd';
+import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Select, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  ApiOutlined, DesktopOutlined, ExperimentOutlined, FireOutlined, HistoryOutlined,
-  LogoutOutlined, MenuOutlined, MoonOutlined, ProjectOutlined, SearchOutlined, SunOutlined,
+  ApartmentOutlined, ApiOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, ExperimentOutlined, HistoryOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
+  NotificationOutlined, PhoneOutlined, ProjectOutlined, QuestionCircleOutlined, SearchOutlined, SunOutlined, TeamOutlined,
 } from '@ant-design/icons';
 import { get } from '../api/client';
-import { useSession } from '../auth/session';
-import { ROLE_LABEL, TIER_LABEL, type Tier } from '../lib/labels';
+import { HOME, useSession } from '../auth/session';
+import { resetIntros } from '../components/PageIntro';
+import { ROLE_LABEL, TIER_LABEL, type Role, type Tier } from '../lib/labels';
 import { useThemeMode, type ThemeMode } from './theme';
 
 /*
@@ -21,19 +22,30 @@ const RAIL = 76, OPEN = 252, GUTTER = 12, ICON_COL = RAIL - GUTTER * 2; // 52
 const HEADER = 64;
 
 type Item = { to: string; icon: ReactNode; label: string; href?: boolean };
-const NAV: { group?: string; items: Item[] }[] = [
-  { items: [
-    { to: '/cham-diem', icon: <FireOutlined />, label: 'Chấm điểm tiềm năng' },
-    { to: '/pipeline-lead', icon: <ProjectOutlined />, label: 'Pipeline lead' },
-  ] },
-  { group: 'Phân tích', items: [
-    { to: '/mo-hinh', icon: <ExperimentOutlined />, label: 'Mô hình dự đoán' },
-    { to: '/api-docs.html', icon: <ApiOutlined />, label: 'Tài liệu API', href: true },
-  ] },
-  { group: 'Khác', items: [
-    { to: '/classic.html', icon: <HistoryOutlined />, label: 'Màn hình cũ', href: true },
-  ] },
-];
+type Section = { group?: string; items: Item[] };
+const I = {
+  today: { to: '/hom-nay', icon: <PhoneOutlined />, label: 'Hôm nay gọi ai' },
+  overview: { to: '/tong-quan', icon: <DashboardOutlined />, label: 'Tổng quan kinh doanh' },
+  marketing: { to: '/marketing', icon: <NotificationOutlined />, label: 'Nguồn khách & nuôi dưỡng' },
+  leads: { to: '/khach-tiem-nang', icon: <TeamOutlined />, label: 'Khách tiềm năng' },
+  pipeline: { to: '/pipeline-lead', icon: <ProjectOutlined />, label: 'Pipeline' },
+  model: { to: '/hieu-qua', icon: <ExperimentOutlined />, label: 'Hiệu quả đánh giá' },
+  process: { to: '/quy-trinh', icon: <ApartmentOutlined />, label: 'Quy trình' },
+  api: { to: '/api-docs.html', icon: <ApiOutlined />, label: 'Tài liệu API', href: true },
+  classic: { to: '/classic.html', icon: <HistoryOutlined />, label: 'Màn hình cũ', href: true },
+} satisfies Record<string, Item>;
+
+/** Each role starts on its own screen and sees only what it works with. */
+const NAV: Record<Role, Section[]> = {
+  sale: [{ items: [I.today, I.leads, I.pipeline] }, { group: 'Tìm hiểu', items: [I.process] }],
+  boss: [{ items: [I.overview, I.leads, I.pipeline, I.today] }, { group: 'Phân tích', items: [I.marketing, I.model] }, { group: 'Tìm hiểu', items: [I.process] }],
+  marketing: [{ items: [I.marketing, I.leads] }, { group: 'Phân tích', items: [I.model] }, { group: 'Tìm hiểu', items: [I.process] }],
+  admin: [
+    { items: [I.process, I.overview, I.today, I.marketing] },
+    { group: 'Dữ liệu', items: [I.leads, I.pipeline, I.model] },
+    { group: 'Khác', items: [I.api, I.classic] },
+  ],
+};
 
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'Sáng', dark: 'Tối', system: 'Theo máy' };
 const THEME_ICON: Record<ThemeMode, ReactNode> = { light: <SunOutlined />, dark: <MoonOutlined />, system: <DesktopOutlined /> };
@@ -62,7 +74,8 @@ function RailRow({ wide, icon, label, active, onClick }: { wide: boolean; icon: 
 function Rail({ wide, onGo }: { wide: boolean; onGo?: (to: string) => void }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const current = '/' + (location.pathname.split('/')[1] || 'cham-diem');
+  const { role } = useSession();
+  const current = '/' + (location.pathname.split('/')[1] || '');
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ height: HEADER, display: 'flex', alignItems: 'center', paddingLeft: GUTTER + 6, overflow: 'hidden', whiteSpace: 'nowrap', flex: 'none' }}>
@@ -81,7 +94,7 @@ function Rail({ wide, onGo }: { wide: boolean; onGo?: (to: string) => void }) {
         )}
       </div>
       <nav aria-label="Menu chính" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', paddingTop: 4 }}>
-        {NAV.map((section, i) => (
+        {NAV[role ?? 'sale'].map((section, i) => (
           <div key={section.group ?? i}>
             {section.group && (
               <div style={{ height: 32, margin: `8px ${GUTTER}px 2px`, display: 'flex', alignItems: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>
@@ -114,7 +127,7 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
     if (q.length < 2) { setOptions([]); return; }
     const timer = setTimeout(async () => {
       const rows = await get<{ leads: LeadHit[] }>(`/api/lead-scoring/leads?limit=8&q=${encodeURIComponent(q)}`).then((d) => d.leads).catch(() => []);
-      setOptions(rows.map((l) => ({ value: `l${l.id}`, to: `/cham-diem?lead=${l.id}`,
+      setOptions(rows.map((l) => ({ value: `l${l.id}`, to: `/khach-tiem-nang?lead=${l.id}`,
         label: <span>{l.code} · {l.customer_name} <Typography.Text type="secondary">· {l.destination} · {l.score} điểm, {TIER_LABEL[l.tier]}</Typography.Text></span> })));
     }, 250);
     return () => clearTimeout(timer);
@@ -123,9 +136,41 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
   return (
     <AutoComplete value={text} options={options} onChange={setText} style={{ width: '100%' }} popupMatchSelectWidth={440}
       onSelect={(value: string) => { const hit = all.find((h) => h.value === value); setText(''); if (hit) navigate(hit.to); onDone?.(); }}>
-      <Input prefix={<SearchOutlined style={{ color: 'var(--faint)' }} />} placeholder="Tìm lead, khách hàng, điểm đến" allowClear autoFocus={autoFocus}
-        onPressEnter={() => { if (text.trim() && !all.length) { navigate(`/cham-diem?q=${encodeURIComponent(text.trim())}`); setText(''); onDone?.(); } }} />
+      <Input prefix={<SearchOutlined style={{ color: 'var(--faint)' }} />} placeholder="Tìm khách, mã, điểm đến" allowClear autoFocus={autoFocus}
+        onPressEnter={() => { if (text.trim() && !all.length) { navigate(`/khach-tiem-nang?q=${encodeURIComponent(text.trim())}`); setText(''); onDone?.(); } }} />
     </AutoComplete>
+  );
+}
+
+interface SaleOption { id: number; name: string; open_leads: number }
+
+/** Admin only: look at the app as a manager, marketing or one sale (for presenting the workflow). */
+function ViewAsPicker({ compact }: { compact: boolean }) {
+  const { isAdmin, viewAs, setViewAs } = useSession();
+  const navigate = useNavigate();
+  const [sales, setSales] = useState<SaleOption[]>([]);
+  useEffect(() => { if (isAdmin) get<SaleOption[]>('/api/lead-scoring/sales').then(setSales).catch(() => setSales([])); }, [isAdmin]);
+  if (!isAdmin) return null;
+  const value = !viewAs ? 'admin' : viewAs.role === 'sale' ? `sale:${viewAs.saleId}` : viewAs.role;
+  const pick = (v: string) => {
+    if (v === 'admin') { setViewAs(null); navigate(HOME.admin); return; }
+    if (v.startsWith('sale:')) {
+      const sale = sales.find((s) => s.id === Number(v.slice(5)));
+      setViewAs({ role: 'sale', saleId: sale?.id ?? null, saleName: sale?.name ?? null });
+      navigate(HOME.sale);
+      return;
+    }
+    setViewAs({ role: v as Role, saleId: null, saleName: null });
+    navigate(HOME[v as Role]);
+  };
+  return (
+    <Select value={value} onChange={pick} style={{ width: compact ? 160 : 210 }} suffixIcon={<EyeOutlined />} popupMatchSelectWidth={260}
+      options={[
+        { value: 'admin', label: 'Xem như: Quản trị' },
+        { value: 'boss', label: 'Xem như: Quản lý' },
+        { value: 'marketing', label: 'Xem như: Marketing' },
+        { label: 'Xem như sale', options: sales.filter((s) => s.open_leads > 20).map((s) => ({ value: `sale:${s.id}`, label: s.name })) },
+      ]} />
   );
 }
 
@@ -143,13 +188,15 @@ function HeaderTools({ compact }: { compact: boolean }) {
     items: [
       { key: 'who', disabled: true, label: <div style={{ lineHeight: 1.35, padding: '2px 0' }}><div style={{ fontWeight: 600, color: 'var(--text)' }}>{user?.name}</div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{user ? ROLE_LABEL[user.role] : ''}{user?.email ? ` · ${user.email}` : ''}</Typography.Text></div> },
       { type: 'divider' },
+      { key: 'help', icon: <QuestionCircleOutlined />, label: 'Hiện lại hướng dẫn trên các trang' },
       { key: 'out', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
     ],
-    onClick: ({ key }) => { if (key === 'out') signOut(); },
+    onClick: ({ key }) => { if (key === 'out') signOut(); if (key === 'help') { resetIntros(); window.location.reload(); } },
   };
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 4 : 10 }}>
       {!compact && <Tag color="orange" style={{ marginInlineEnd: 4 }}>Dữ liệu mô phỏng</Tag>}
+      <ViewAsPicker compact={compact} />
       {compact ? (
         <>
           <Button type="text" aria-label="Tìm kiếm" icon={<SearchOutlined style={{ fontSize: 20 }} />} onClick={() => setSearching(true)} />

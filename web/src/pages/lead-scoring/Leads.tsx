@@ -1,118 +1,107 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { Button, Card, Col, Empty, Flex, Input, Row, Statistic, Table, Typography } from 'antd';
+import { useSearchParams } from 'react-router';
+import { Button, Card, Col, Empty, Flex, Input, Row, Table, Tooltip, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import { get } from '../../api/client';
+import { useSession } from '../../auth/session';
 import { PageHeader } from '../../components/PageHeader';
-import { TIER_LABEL, date, pct, shortVnd, type Tier } from '../../lib/labels';
+import { PageIntro } from '../../components/PageIntro';
+import { TIER_HINT, TIER_LABEL, date, shortVnd, type Tier } from '../../lib/labels';
 import { LeadDrawer } from './LeadDrawer';
-import { ReasonList, ScoreBadge, TierTag } from './LeadParts';
-import type { LeadRow, ModelRun, TierSummary } from './lead.api';
+import { ScoreBadge, TierTag, concernLine, reasonLine } from './LeadParts';
+import type { LeadRow, TierSummary } from './lead.api';
 
 const TIERS: Tier[] = ['hot', 'warm', 'cold'];
 
-/** Open leads ranked by the model's probability of booking within 90 days. */
+/** Every open lead with its chance of booking; filter by level or search. */
 export function LeadsPage() {
-  const navigate = useNavigate();
+  const { role, saleId, saleName } = useSession();
   const [params, setParams] = useSearchParams();
   const tier = (params.get('nhom') || '') as Tier | '';
   const q = params.get('q') || '';
   const peek = params.get('lead') ? Number(params.get('lead')) : null;
   const [rows, setRows] = useState<LeadRow[]>([]);
   const [summary, setSummary] = useState<TierSummary[]>([]);
-  const [model, setModel] = useState<ModelRun | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState(q);
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
-    setParams(next, { replace: key === 'lead' ? false : true });
+    setParams(next, { replace: key !== 'lead' });
   };
 
   const load = useCallback(async () => {
     const query = new URLSearchParams({ limit: '400' });
     if (tier) query.set('tier', tier);
     if (q) query.set('q', q);
-    const [data, m] = await Promise.all([
-      get<{ leads: LeadRow[]; summary: TierSummary[] }>(`/api/lead-scoring/leads?${query}`),
-      get<{ active: ModelRun | null }>('/api/lead-scoring/model'),
-    ]);
-    setRows(data.leads); setSummary(data.summary); setModel(m.active);
-  }, [tier, q]);
+    if (saleId) query.set('sale_id', String(saleId));
+    const data = await get<{ leads: LeadRow[]; summary: TierSummary[] }>(`/api/lead-scoring/leads?${query}`);
+    setRows(data.leads); setSummary(data.summary);
+  }, [tier, q, saleId]);
 
   useEffect(() => { setLoading(true); load().finally(() => setLoading(false)); }, [load]);
   useEffect(() => setText(q), [q]);
 
-  if (model === null) {
-    return (
-      <>
-        <PageHeader title="Chấm điểm tiềm năng" />
-        <Card><Empty description="Chưa có mô hình"><Button type="primary" onClick={() => navigate('/mo-hinh')}>Mở Mô hình dự đoán</Button></Empty></Card>
-      </>
-    );
-  }
-
   const by = Object.fromEntries(summary.map((s) => [s.tier, s])) as Partial<Record<Tier, TierSummary>>;
   const columns: TableProps<LeadRow>['columns'] = [
-    { title: 'Điểm', key: 'score', width: 84, sorter: (a, b) => a.score - b.score, defaultSortOrder: 'descend',
-      render: (_, l) => <Flex vertical align="center" gap={4}><ScoreBadge score={l.score} tier={l.tier} /><TierTag tier={l.tier} /></Flex> },
-    { title: 'Lead', key: 'lead', width: 220, render: (_, l) => (
-      <div style={{ minWidth: 0 }}>
-        <Typography.Text strong>{l.code}</Typography.Text>
-        <div><Typography.Text ellipsis style={{ maxWidth: 200 }}>{l.customer_name || '—'}</Typography.Text></div>
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{l.status_title} · nhận {date(l.created_at)}</Typography.Text>
-      </div>
+    { title: 'Khách', key: 'who', width: 240, render: (_, l) => (
+      <Flex gap={12} align="center">
+        <ScoreBadge score={l.score} tier={l.tier} />
+        <div style={{ minWidth: 0 }}>
+          <Typography.Text strong ellipsis style={{ display: 'block', maxWidth: 170 }}>{l.customer_name || l.code}</Typography.Text>
+          <TierTag tier={l.tier} />
+        </div>
+      </Flex>
     ) },
-    { title: 'Nhu cầu', key: 'need', width: 170, render: (_, l) => (
-      <div>{l.destination || '—'}<div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{l.pax_count ?? '–'} khách · {l.budget_per_pax ? `${shortVnd(l.budget_per_pax)}/khách` : 'chưa rõ ngân sách'}</Typography.Text></div></div>
+    { title: 'Quan tâm', key: 'need', width: 180, render: (_, l) => (
+      <div>{l.destination || '—'}<div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{[l.pax_count ? `${l.pax_count} khách` : null, l.source_name].filter(Boolean).join(' · ')}</Typography.Text></div></div>
     ) },
-    { title: 'Nguồn · Sale', key: 'src', width: 170, render: (_, l) => (
-      <div>{l.source_name || '—'}<div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{l.sale_name || 'Chưa phân sale'}</Typography.Text></div></div>
-    ) },
-    { title: 'Lý do chính', key: 'why', width: 270, render: (_, l) => <ReasonList factors={l.factors} /> },
-    { title: 'Nên làm', dataIndex: 'next_action', width: 200 },
-    { title: 'Doanh thu kỳ vọng', key: 'rev', width: 110, align: 'right', sorter: (a, b) => (a.expected_revenue ?? 0) - (b.expected_revenue ?? 0),
-      render: (_, l) => shortVnd(l.expected_revenue) },
-    { title: <span title="Điểm theo bảng quy tắc cũ, để so sánh">Quy tắc cũ</span>, dataIndex: 'rule_score', width: 84, align: 'right',
-      render: (v: number | null) => <Typography.Text type="secondary">{v ?? '—'}</Typography.Text> },
+    { title: 'Vì sao', key: 'why', width: 280, render: (_, l) => {
+      const concern = concernLine(l.factors);
+      return <div style={{ fontSize: 14 }}>{reasonLine(l.factors)}{concern && <div><Typography.Text type="secondary" style={{ fontSize: 13 }}>Lưu ý: {concern}</Typography.Text></div>}</div>;
+    } },
+    { title: 'Nên làm', dataIndex: 'next_action', width: 220 },
+    ...(role === 'sale' || saleId ? [] : [{ title: 'Sale phụ trách', dataIndex: 'sale_name', width: 150 } as const]),
+    { title: <Tooltip title="Giá trị tour × khả năng đặt tour">Doanh thu dự kiến</Tooltip>, key: 'rev', width: 120, align: 'right',
+      sorter: (a, b) => (a.expected_revenue ?? 0) - (b.expected_revenue ?? 0), render: (_, l) => shortVnd(l.expected_revenue) },
+    { title: 'Nhận lúc', dataIndex: 'created_at', width: 110, render: date },
   ];
 
   return (
     <>
-      <PageHeader title="Chấm điểm tiềm năng"
-        description={model ? `Mô hình #${model.id} · huấn luyện ${date(model.created_at)} · Nóng từ ${pct(model.thresholds.hot)}, Ấm từ ${pct(model.thresholds.warm)} khả năng đặt tour trong 90 ngày` : undefined} />
+      <PageHeader title="Khách tiềm năng" description={saleName ? `Khách của ${saleName}` : undefined} />
+      <PageIntro id="leads">
+        Toàn bộ khách đang theo đuổi, xếp từ khả năng đặt tour cao đến thấp. Bấm một ô bên dưới để lọc theo mức, bấm một khách để xem chi tiết và ghi lại việc đã làm.
+      </PageIntro>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         {TIERS.map((t) => (
           <Col key={t} xs={24} md={8}>
-            <Card className={`tier-card${tier === t ? ' on' : ''}`} role="button" tabIndex={0} aria-pressed={tier === t}
+            <Card className={`tier-card${tier === t ? ' on' : ''}`} role="button" tabIndex={0} aria-pressed={tier === t} style={{ height: '100%' }}
               onClick={() => setParam('nhom', tier === t ? '' : t)} onKeyDown={(e) => { if (e.key === 'Enter') setParam('nhom', tier === t ? '' : t); }}>
-              <Flex justify="space-between" align="start">
-                <Statistic title={<span><span className={`lead-score ${t}`} style={{ width: 12, height: 12, borderRadius: 4, marginInlineEnd: 8, verticalAlign: -1 }} />{TIER_LABEL[t]}</span>}
-                  value={by[t]?.leads ?? 0} suffix="lead" />
-                <div style={{ textAlign: 'right' }}>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>Doanh thu kỳ vọng</Typography.Text>
-                  <div style={{ fontSize: 20, fontWeight: 600 }}>{shortVnd(by[t]?.expected_revenue)}</div>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>Xác suất TB {pct(by[t]?.avg_probability)}</Typography.Text>
-                </div>
+              <Flex justify="space-between" align="baseline">
+                <Typography.Text strong style={{ fontSize: 16 }}><span className={`lead-score ${t}`} style={{ width: 12, height: 12, borderRadius: 4, marginInlineEnd: 8, verticalAlign: -1 }} />{TIER_LABEL[t]}</Typography.Text>
+                <Typography.Text style={{ fontSize: 26, fontWeight: 600 }}>{by[t]?.leads ?? 0}<Typography.Text type="secondary" style={{ fontSize: 14, fontWeight: 400 }}> khách</Typography.Text></Typography.Text>
               </Flex>
+              <Typography.Text type="secondary" style={{ fontSize: 13, display: 'block' }}>{TIER_HINT[t]}</Typography.Text>
+              <Typography.Text style={{ fontSize: 13 }}>Doanh thu dự kiến {shortVnd(by[t]?.expected_revenue)}</Typography.Text>
             </Card>
           </Col>
         ))}
       </Row>
 
       <Card styles={{ body: { padding: 0 } }}
-        title={<Input.Search placeholder="Tìm mã lead, tên khách, điểm đến" allowClear value={text} onChange={(e) => setText(e.target.value)}
+        title={<Input.Search placeholder="Tìm tên khách, mã, điểm đến" allowClear value={text} onChange={(e) => setText(e.target.value)}
           onSearch={(v) => setParam('q', v.trim())} style={{ maxWidth: 380 }} />}
         extra={<Flex gap={12} align="center">
-          <Typography.Text type="secondary">{rows.length} lead</Typography.Text>
+          <Typography.Text type="secondary">{rows.length} khách</Typography.Text>
           {(tier || q) && <Button onClick={() => setParams({}, { replace: true })}>Bỏ lọc</Button>}
         </Flex>}>
-        <Table<LeadRow> className="care-flush" rowKey="id" loading={loading} dataSource={rows} columns={columns} scroll={{ x: 1260 }}
+        <Table<LeadRow> className="care-flush" rowKey="id" loading={loading} dataSource={rows} columns={columns} scroll={{ x: 1150 }}
           pagination={{ pageSize: 20, showSizeChanger: false, hideOnSinglePage: true }}
           onRow={(l) => ({ onClick: () => setParam('lead', String(l.id)), style: { cursor: 'pointer' } })}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có lead phù hợp" /> }} />
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có khách phù hợp" /> }} />
       </Card>
 
       <LeadDrawer leadId={peek} onClose={() => setParam('lead', '')} onChanged={load} />

@@ -124,7 +124,7 @@ svg text { font-family: inherit; }
 /* ---------- Lead scoring: series colours (validated light + dark, see docs/lead-scoring.md) ---------- */
 :root { --c-model: #2f7d2a; --c-rule: #175cd3; --c-neg: #c4661f; --c-random: #8a948c; --tier-hot: #c4661f; --tier-warm: #b8860b; --tier-cold: #8a948c; }
 html[data-theme='dark'] { --c-model: #4fae48; --c-rule: #5b8def; --c-neg: #d07a2e; --c-random: #7f8a81; --tier-hot: #d07a2e; --tier-warm: #d4a72c; --tier-cold: #7f8a81; }
-.lead-score { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-weight: 700; font-size: 17px; color: #fff; flex: none; }
+.lead-score { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 44px; border-radius: 12px; font-weight: 700; font-size: 16px; color: #fff; flex: none; }
 .lead-score.hot { background: var(--tier-hot); } .lead-score.warm { background: var(--tier-warm); } .lead-score.cold { background: var(--tier-cold); }
 .lead-score.none { background: var(--surface-2); color: var(--faint); }
 .lead-score.lg { width: 64px; height: 64px; font-size: 26px; border-radius: 16px; }
@@ -146,3 +146,5 @@ svg.viz .grid { stroke: var(--chart-grid); } svg.viz .ax { fill: var(--faint); f
 .legend-row { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
 .legend-row i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 .viz-tip { position: fixed; z-index: 1000; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.1); font-size: 13px; max-width: 280px; }
+.lead-score { white-space: nowrap; line-height: 1; }
+.lead-score small { margin-left: 1px; }

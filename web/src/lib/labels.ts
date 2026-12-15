@@ -1,11 +1,24 @@
 /** Vietnamese labels and formatting shared by every screen (same conventions as AdenZ Care). */
 
 export type Role = 'admin' | 'boss' | 'marketing' | 'sale';
-export const ROLE_LABEL: Record<Role, string> = { admin: 'Quản trị', boss: 'Sếp', marketing: 'Marketing', sale: 'Sale' };
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Quản trị', boss: 'Quản lý kinh doanh', marketing: 'Marketing', sale: 'Sale' };
 
 export type Tier = 'hot' | 'warm' | 'cold';
-export const TIER_LABEL: Record<Tier, string> = { hot: 'Nóng', warm: 'Ấm', cold: 'Nguội' };
+/** Plain words for the three levels; the model's thresholds stay in the technical details. */
+export const TIER_LABEL: Record<Tier, string> = { hot: 'Rất tiềm năng', warm: 'Tiềm năng', cold: 'Theo dõi thêm' };
+export const TIER_HINT: Record<Tier, string> = {
+  hot: 'Khả năng đặt tour cao nhất. Sale ưu tiên liên hệ ngay.',
+  warm: 'Có nhu cầu, cần chăm sóc thêm để chốt.',
+  cold: 'Chưa sẵn sàng mua. Marketing nuôi dưỡng bằng email.',
+};
 export const TIER_COLOR: Record<Tier, string> = { hot: 'volcano', warm: 'gold', cold: 'default' };
+
+/** "hôm nay", "hôm qua", "5 ngày trước". */
+export const daysAgo = (value: unknown) => {
+  if (!value) return 'chưa có';
+  const days = Math.floor((Date.now() - new Date(String(value)).getTime()) / 86_400_000);
+  return days <= 0 ? 'hôm nay' : days === 1 ? 'hôm qua' : `${days} ngày trước`;
+};
 
 const money = new Intl.NumberFormat('vi-VN');
 export const vnd = (value: unknown) => {

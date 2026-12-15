@@ -1,29 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, App, Button, Card, Checkbox, Col, Empty, Flex, Form, Input, InputNumber, Popconfirm, Row, Segmented, Select, Skeleton, Statistic, Table, Tag, Typography,
+  Alert, App, Button, Card, Checkbox, Col, Collapse, Empty, Flex, Form, Input, InputNumber, Popconfirm, Row, Segmented, Select, Skeleton, Space, Table, Tag, Typography,
 } from 'antd';
 import { ApiOutlined, ReloadOutlined } from '@ant-design/icons';
 import { del, get, post } from '../../api/client';
 import { useSession } from '../../auth/session';
 import { PageHeader } from '../../components/PageHeader';
+import { PageIntro } from '../../components/PageIntro';
 import { date, dateTime, num, pct } from '../../lib/labels';
-import { FactorBars, ScoreBadge, TierTag } from './LeadParts';
-import { DecileChart, FactorChart, GainsChart } from './ModelCharts';
+import { ScoreBadge, TierTag, WhyList } from './LeadParts';
+import { DecileChart, FactorChart, GainsChart, effect } from './ModelCharts';
 import { loadOptions, type Factor, type ModelRun, type Options, type RunSummary } from './lead.api';
 import type { Tier } from '../../lib/labels';
 
 interface WhatIf { score: number; tier: Tier; probability: number; rule_score: number; next_action: string; factors: Factor[] }
 interface ApiKey { id: number; label: string; key_prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null }
 
-const Sub = ({ children }: { children: React.ReactNode }) => <Typography.Text type="secondary" style={{ fontSize: 13 }}>{children}</Typography.Text>;
 
-/** Model card: how well the model ranks leads on recent unseen leads, compared with the old rules. */
+/** How well the scoring works, in business terms first; the statistics are one click away. */
 export function ModelPage() {
   const { canTrain, isAdmin } = useSession();
   const { message } = App.useApp();
   const [data, setData] = useState<{ active: ModelRun | null; runs: RunSummary[] } | null>(null);
   const [training, setTraining] = useState(false);
   const [view, setView] = useState<'chart' | 'table'>('chart');
+  const [allFactors, setAllFactors] = useState(false);
 
   const load = useCallback(() => get<{ active: ModelRun | null; runs: RunSummary[] }>('/api/lead-scoring/model').then(setData), []);
   useEffect(() => { load(); }, [load]);
@@ -32,7 +33,7 @@ export function ModelPage() {
     setTraining(true);
     try {
       const r = await post<{ run_id: number; scored: number }>('/api/lead-scoring/train');
-      message.success(`Đã huấn luyện mô hình #${r.run_id}, chấm ${r.scored} lead đang mở`);
+      message.success(`Đã học lại từ dữ liệu mới (lần #${r.run_id}) và đánh giá lại ${r.scored} khách đang theo đuổi`);
       await load();
     } catch (e) {
       message.error((e as Error).message);
@@ -40,97 +41,127 @@ export function ModelPage() {
       setTraining(false);
     }
   };
-  const trainButton = canTrain && <Button type="primary" icon={<ReloadOutlined />} loading={training} onClick={train}>Huấn luyện lại</Button>;
 
-  if (!data) return <><PageHeader title="Mô hình dự đoán" /><Skeleton active paragraph={{ rows: 12 }} /></>;
+  if (!data) return <><PageHeader title="Hiệu quả đánh giá" /><Skeleton active paragraph={{ rows: 12 }} /></>;
   const active = data.active;
-  if (!active) return <><PageHeader title="Mô hình dự đoán" extra={trainButton} /><Card><Empty description="Chưa có mô hình" /></Card></>;
+  if (!active) return <><PageHeader title="Hiệu quả đánh giá" /><Card><Empty description="Hệ thống chưa học từ dữ liệu">{canTrain && <Button type="primary" loading={training} onClick={train}>Học từ dữ liệu</Button>}</Empty></Card></>;
 
   const m = active.metrics, ds = m.dataset, mm = m.model, rr = m.rules, c = mm.confusion_at_hot;
   const top20 = (e: typeof mm) => e.lift[1]?.captured ?? null;
+  const cal = mm.calibration[3];
+  const per100 = (x: number) => Math.round(x * 100);
 
   return (
     <>
-      <PageHeader title="Mô hình dự đoán" extra={trainButton}
-        description={`Hồi quy logistic · mô hình #${active.id} · huấn luyện ${dateTime(active.created_at)} bởi ${active.created_by} · dữ liệu CRM mô phỏng`} />
+      <PageHeader title="Hiệu quả đánh giá" description={`Kiểm chứng trên ${ds.test_leads} khách gần đây nhất mà hệ thống chưa từng thấy khi học`} />
+      <PageIntro id="model">
+        Trang này trả lời câu hỏi: <b>đánh giá của hệ thống có đáng tin không?</b> Hệ thống học từ khách cũ (đã biết ai mua, ai không),
+        rồi được kiểm tra trên nhóm khách mới hơn để xem dự đoán có đúng không, và so với cách cộng điểm thủ công trước đây.
+      </PageIntro>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={12} xl={6}><Card style={{ height: '100%' }}><Statistic title="AUC mô hình" value={num(mm.roc_auc)} /><Sub>Quy tắc cũ {num(rr.roc_auc)} · ngẫu nhiên 0,500</Sub></Card></Col>
-        <Col xs={24} sm={12} xl={6}><Card style={{ height: '100%' }}><Statistic title="20% lead điểm cao nhất chứa" value={pct(top20(mm))} suffix="số đơn" /><Sub>Quy tắc cũ {pct(top20(rr))} · ngẫu nhiên 20%</Sub></Card></Col>
-        <Col xs={24} sm={12} xl={6}><Card style={{ height: '100%' }}><Statistic title="Tỷ lệ chốt trong nhóm Nóng" value={pct(c.precision)} /><Sub>Tỷ lệ chốt chung {pct(ds.base_rate)}</Sub></Card></Col>
-        <Col xs={24} sm={12} xl={6}><Card style={{ height: '100%' }}><Statistic title="Dữ liệu huấn luyện" value={ds.leads.toLocaleString('vi-VN')} suffix="lead" /><Sub>{ds.snapshots.toLocaleString('vi-VN')} mốc quan sát · kiểm tra {ds.test_leads} lead mới nhất</Sub></Card></Col>
+        <Col xs={24} lg={8}><Card style={{ height: '100%' }}>
+          <Typography.Text type="secondary">Nếu chỉ kịp gọi 1/5 số khách</Typography.Text>
+          <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.3 }}>{pct(top20(mm))} <span style={{ fontSize: 16, fontWeight: 500 }}>người sẽ mua</span></div>
+          <Typography.Text>là gặp được khi gọi theo thứ tự của hệ thống, so với {pct(top20(rr))} theo cách cộng điểm cũ và 20% nếu gọi không theo thứ tự.</Typography.Text>
+        </Card></Col>
+        <Col xs={24} lg={8}><Card style={{ height: '100%' }}>
+          <Typography.Text type="secondary">Trong 100 khách "Rất tiềm năng"</Typography.Text>
+          <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.3 }}>{per100(c.precision)} <span style={{ fontSize: 16, fontWeight: 500 }}>người đặt tour</span></div>
+          <Typography.Text>so với trung bình {per100(ds.base_rate)} trên 100 khách bất kỳ.</Typography.Text>
+        </Card></Col>
+        <Col xs={24} lg={8}><Card style={{ height: '100%' }}>
+          <Typography.Text type="secondary">Con số % có sát thực tế không</Typography.Text>
+          <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.3 }}>{cal ? pct(cal.predicted) : '—'} <span style={{ fontSize: 16, fontWeight: 500 }}>→ thực tế {cal ? pct(cal.actual) : '—'}</span></div>
+          <Typography.Text>Nhóm khách hệ thống nói có khả năng khoảng {cal ? pct(cal.predicted) : '—'} thì thực tế có {cal ? pct(cal.actual) : '—'} đặt tour.</Typography.Text>
+        </Card></Col>
       </Row>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} xl={12}>
-          <Card title="Gọi theo điểm thì bắt được bao nhiêu đơn" style={{ height: '100%' }}>
+          <Card title="Gọi theo thứ tự nào thì gặp nhiều người mua hơn" style={{ height: '100%' }}>
             <GainsChart model={mm.lift} rules={rr.lift} />
-            <Sub>Tập kiểm tra: {ds.test_leads} lead nhận từ {date(ds.test_period[0])} đến {date(ds.test_period[1])}, quan sát ở ngày thứ {ds.report_age}.</Sub>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>Đường càng cao càng tốt. Rê chuột lên biểu đồ để xem từng mốc.</Typography.Text>
           </Card>
         </Col>
         <Col xs={24} xl={12}>
-          <Card title="Tỷ lệ đặt tour theo nhóm điểm" style={{ height: '100%' }}><DecileChart lift={mm.lift} base={ds.base_rate} /></Card>
+          <Card title="Tỷ lệ khách đặt tour theo nhóm" style={{ height: '100%' }}>
+            <DecileChart lift={mm.lift} base={ds.base_rate} />
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>Nhóm 1 là 10% khách hệ thống đánh giá cao nhất. Cột giảm dần nghĩa là hệ thống xếp đúng thứ tự.</Typography.Text>
+          </Card>
         </Col>
       </Row>
 
-      <Card title="Yếu tố ảnh hưởng đến khả năng chốt" style={{ marginBottom: 16 }}
+      <Card title="Điều gì làm khách dễ đặt tour hơn" style={{ marginBottom: 16 }}
         extra={<Segmented value={view} onChange={(v) => setView(v as 'chart' | 'table')} options={[{ value: 'chart', label: 'Biểu đồ' }, { value: 'table', label: 'Bảng' }]} />}>
-        {view === 'chart' ? <FactorChart factors={m.factors} /> : (
-          <Table size="small" rowKey="key" pagination={false} dataSource={m.factors} columns={[
-            { title: 'Yếu tố', dataIndex: 'label' },
-            { title: 'Hệ số (chuẩn hóa)', dataIndex: 'weight', align: 'right', render: (v: number) => num(v, 2) },
-            { title: 'Tỷ số odds', dataIndex: 'odds_ratio', align: 'right', render: (v: number) => `×${num(v, 2)}` },
+        <Typography.Paragraph type="secondary">Hệ thống tự rút ra từ dữ liệu khách cũ. Ví dụ "gấp 2 lần" nghĩa là khách có đặc điểm đó có cơ hội đặt tour gấp đôi khách tương tự không có.</Typography.Paragraph>
+        {view === 'chart' ? (
+          <>
+            <FactorChart factors={m.factors} limit={allFactors ? undefined : 12} />
+            <Button type="link" style={{ paddingInline: 0 }} onClick={() => setAllFactors(!allFactors)}>{allFactors ? 'Chỉ xem 12 đặc điểm ảnh hưởng nhiều nhất' : `Xem tất cả ${m.factors.length} đặc điểm`}</Button>
+          </>
+        ) : (
+          <Table size="small" rowKey="key" pagination={false} dataSource={[...m.factors].sort((a, b) => b.odds_ratio - a.odds_ratio)} columns={[
+            { title: 'Đặc điểm của khách', dataIndex: 'label' },
+            { title: 'Cơ hội đặt tour', dataIndex: 'odds_ratio', align: 'right', render: (v: number) => effect(v) },
           ]} />
         )}
       </Card>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} xl={12}>
-          <Card title="Ma trận nhầm lẫn: nhóm Nóng" style={{ height: '100%' }}>
+      <div style={{ marginBottom: 16 }}><WhatIfCard /></div>
+
+      <Collapse style={{ background: 'var(--surface)' }} items={[
+        { key: 'tech', label: <Typography.Text strong>Chi tiết kỹ thuật (cho báo cáo)</Typography.Text>, children: (
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Typography.Text type="secondary">
+              Hồi quy logistic · lần học #{active.id}, {dateTime(active.created_at)} bởi {active.created_by} · {ds.leads.toLocaleString('vi-VN')} khách, {ds.snapshots.toLocaleString('vi-VN')} mốc quan sát ·
+              học trên {ds.train_leads} khách ({date(ds.train_period[0])}–{date(ds.train_period[1])}), kiểm tra trên {ds.test_leads} khách ({date(ds.test_period[0])}–{date(ds.test_period[1])}) ở ngày thứ {ds.report_age} ·
+              ngưỡng "Rất tiềm năng" {pct(active.thresholds.hot)}, "Tiềm năng" {pct(active.thresholds.warm)}
+            </Typography.Text>
             <Table size="small" pagination={false} rowKey="k" dataSource={[
-              { k: 'hot', label: 'Xếp Nóng', yes: [c.tp, 'đúng: nên gọi', true], no: [c.fp, 'gọi nhưng không chốt', false] },
-              { k: 'other', label: 'Không xếp Nóng', yes: [c.fn, 'bỏ sót', false], no: [c.tn, 'đúng: ưu tiên sau', true] },
-            ]} columns={[
-              { title: '', dataIndex: 'label', render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
-              ...(['yes', 'no'] as const).map((key) => ({
-                title: key === 'yes' ? 'Thực tế đặt tour' : 'Thực tế không đặt', dataIndex: key,
-                render: ([n, note, good]: [number, string, boolean]) => (
-                  <div><Typography.Text strong style={{ fontSize: 20, color: good ? 'var(--accent)' : undefined }}>{n}</Typography.Text><div><Sub>{note}</Sub></div></div>
-                ),
-              })),
-            ]} />
-            <div style={{ marginTop: 12 }}><Sub>Precision {pct(c.precision)} · Recall {pct(c.recall)} · PR-AUC {num(mm.pr_auc)} (quy tắc cũ {num(rr.pr_auc)}) · Brier {num(mm.brier)}</Sub></div>
-          </Card>
-        </Col>
-        <Col xs={24} xl={12}>
-          <Card title="Xác suất dự đoán so với thực tế" style={{ height: '100%' }}>
-            <Table size="small" pagination={false} rowKey={(_, i) => String(i)} dataSource={mm.calibration} columns={[
-              { title: 'Nhóm', key: 'i', render: (_, __, i) => i + 1 },
-              { title: 'Dự đoán trung bình', dataIndex: 'predicted', align: 'right', render: (v: number) => pct(v, 1) },
-              { title: 'Thực tế', dataIndex: 'actual', align: 'right', render: (v: number) => pct(v, 1) },
-              { title: 'Số lead', dataIndex: 'leads', align: 'right' },
-            ]} />
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} xl={12}><WhatIfCard /></Col>
-        <Col xs={24} xl={12}>
-          <Card title="Lịch sử huấn luyện" style={{ height: '100%' }}>
-            <Table<RunSummary> size="small" rowKey="id" pagination={false} dataSource={data.runs} columns={[
-              { title: '#', key: 'id', render: (_, r) => <Flex gap={6} align="center">{r.id}{r.is_active && <Tag color="green">Đang dùng</Tag>}</Flex> },
-              { title: 'Lúc', dataIndex: 'created_at', render: dateTime },
-              { title: 'Người chạy', dataIndex: 'created_by' },
-              { title: 'Lead', dataIndex: 'leads', align: 'right', render: (v: number | null) => v?.toLocaleString('vi-VN') ?? '—' },
-              { title: 'AUC', dataIndex: 'roc_auc', align: 'right', render: (v: number | null) => num(v) },
-              { title: 'Quy tắc cũ', dataIndex: 'rules_roc_auc', align: 'right', render: (v: number | null) => num(v) },
-            ]} />
-          </Card>
-        </Col>
-      </Row>
-
-      {isAdmin && <ApiKeysCard />}
+              { k: 'auc', name: 'ROC-AUC (khả năng xếp thứ tự, 0,5 = đoán mò)', model: num(mm.roc_auc), rule: num(rr.roc_auc) },
+              { k: 'pr', name: 'PR-AUC', model: num(mm.pr_auc), rule: num(rr.pr_auc) },
+              { k: 'top', name: 'Tỷ lệ người mua trong 20% đầu (recall@20%)', model: pct(top20(mm)), rule: pct(top20(rr)) },
+              { k: 'prec', name: 'Precision nhóm Rất tiềm năng', model: pct(c.precision), rule: '—' },
+              { k: 'rec', name: 'Recall nhóm Rất tiềm năng', model: pct(c.recall), rule: '—' },
+              { k: 'brier', name: 'Brier score (sai số xác suất, càng thấp càng tốt)', model: num(mm.brier), rule: '—' },
+            ]} columns={[{ title: 'Chỉ số', dataIndex: 'name' }, { title: 'Hệ thống', dataIndex: 'model', align: 'right' }, { title: 'Cách cũ', dataIndex: 'rule', align: 'right' }]} />
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <Typography.Title level={5}>Ma trận nhầm lẫn (nhóm Rất tiềm năng)</Typography.Title>
+                <Table size="small" pagination={false} rowKey="k" dataSource={[
+                  { k: 'hot', label: 'Xếp Rất tiềm năng', yes: `${c.tp} · đúng`, no: `${c.fp} · gọi nhưng không mua` },
+                  { k: 'other', label: 'Xếp mức khác', yes: `${c.fn} · bỏ sót`, no: `${c.tn} · đúng` },
+                ]} columns={[{ title: '', dataIndex: 'label' }, { title: 'Thực tế đặt tour', dataIndex: 'yes' }, { title: 'Thực tế không đặt', dataIndex: 'no' }]} />
+              </Col>
+              <Col xs={24} xl={12}>
+                <Typography.Title level={5}>Độ hiệu chỉnh: dự đoán so với thực tế</Typography.Title>
+                <Table size="small" pagination={false} rowKey={(_, i) => String(i)} dataSource={mm.calibration} columns={[
+                  { title: 'Nhóm', key: 'i', render: (_, __, i) => i + 1 },
+                  { title: 'Dự đoán TB', dataIndex: 'predicted', align: 'right', render: (v: number) => pct(v, 1) },
+                  { title: 'Thực tế', dataIndex: 'actual', align: 'right', render: (v: number) => pct(v, 1) },
+                  { title: 'Số khách', dataIndex: 'leads', align: 'right' },
+                ]} />
+              </Col>
+            </Row>
+            <div>
+              <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                <Typography.Title level={5} style={{ margin: 0 }}>Các lần học</Typography.Title>
+                {canTrain && <Button icon={<ReloadOutlined />} loading={training} onClick={train}>Học lại từ dữ liệu mới</Button>}
+              </Flex>
+              <Table<RunSummary> size="small" rowKey="id" pagination={false} dataSource={data.runs} columns={[
+                { title: '#', key: 'id', render: (_, r) => <Flex gap={6} align="center">{r.id}{r.is_active && <Tag color="green">Đang dùng</Tag>}</Flex> },
+                { title: 'Lúc', dataIndex: 'created_at', render: dateTime },
+                { title: 'Người chạy', dataIndex: 'created_by' },
+                { title: 'Khách', dataIndex: 'leads', align: 'right', render: (v: number | null) => v?.toLocaleString('vi-VN') ?? '—' },
+                { title: 'AUC', dataIndex: 'roc_auc', align: 'right', render: (v: number | null) => num(v) },
+                { title: 'AUC cách cũ', dataIndex: 'rules_roc_auc', align: 'right', render: (v: number | null) => num(v) },
+              ]} />
+            </div>
+            {isAdmin && <ApiKeysCard />}
+          </Space>
+        ) },
+      ]} />
     </>
   );
 }
@@ -161,7 +192,7 @@ function WhatIfCard() {
   };
 
   return (
-    <Card title="Thử chấm điểm một lead mới" style={{ height: '100%' }}>
+    <Card title="Thử đánh giá một khách mới" extra={<Typography.Text type="secondary">Nhập thông tin khách vừa để lại, xem hệ thống đánh giá thế nào (không lưu)</Typography.Text>}>
       {!options ? <Skeleton active /> : (
         <Form layout="vertical" onFinish={submit} requiredMark={false}
           initialValues={{ source_name: options.sources[0], destination: options.destinations[0], pax_count: 2, months_ahead: 2, response_minutes: 20, touches: 1, lead_age_days: 3, prior_orders: 0 }}>
@@ -172,13 +203,13 @@ function WhatIfCard() {
             <Col xs={12} sm={8}><Form.Item name="months_ahead" label="Đi sau (tháng)"><InputNumber min={0} max={24} style={{ width: '100%' }} /></Form.Item></Col>
             <Col xs={24} sm={8}><Form.Item name="budget_per_pax" label="Ngân sách/khách"><InputNumber min={0} step={500000} placeholder="Theo giá tour" style={{ width: '100%' }}
               formatter={(v) => (v ? Number(v).toLocaleString('vi-VN') : '')} parser={(v) => Number((v ?? '').replace(/\D/g, '')) as unknown as 0} /></Form.Item></Col>
-            <Col xs={12} sm={8}><Form.Item name="response_minutes" label="Sale phản hồi sau (phút)"><InputNumber min={0} placeholder="Chưa liên hệ" style={{ width: '100%' }} /></Form.Item></Col>
+            <Col xs={12} sm={8}><Form.Item name="response_minutes" label="Sale gọi lại sau (phút)"><InputNumber min={0} placeholder="Chưa liên hệ" style={{ width: '100%' }} /></Form.Item></Col>
             <Col xs={12} sm={8}><Form.Item name="touches" label="Số lần chăm sóc"><InputNumber min={0} max={30} style={{ width: '100%' }} /></Form.Item></Col>
             <Col xs={12} sm={8}><Form.Item name="lead_age_days" label="Lead đã nhận (ngày)"><InputNumber min={0} max={365} style={{ width: '100%' }} /></Form.Item></Col>
             <Col xs={12} sm={8}><Form.Item name="prior_orders" label="Đơn đã mua trước"><InputNumber min={0} max={50} style={{ width: '100%' }} /></Form.Item></Col>
           </Row>
           <Form.Item name="flags"><Checkbox.Group options={FLAGS.map(([value, label]) => ({ value, label }))} /></Form.Item>
-          <Button type="primary" htmlType="submit" loading={busy}>Chấm điểm</Button>
+          <Button type="primary" htmlType="submit" loading={busy}>Đánh giá</Button>
         </Form>
       )}
       {result && (
@@ -186,11 +217,11 @@ function WhatIfCard() {
           <Flex gap={16} align="center" style={{ marginBottom: 12 }}>
             <ScoreBadge score={result.score} tier={result.tier} large />
             <div>
-              <div><TierTag tier={result.tier} /> Xác suất <Typography.Text strong>{pct(result.probability, 1)}</Typography.Text> · quy tắc cũ {result.rule_score}/100</div>
-              <Sub>{result.next_action}</Sub>
+              <div><TierTag tier={result.tier} /> Khả năng đặt tour trong 90 ngày: <Typography.Text strong>{result.score}%</Typography.Text></div>
+              <Typography.Text type="secondary">Nên làm: {result.next_action}</Typography.Text>
             </div>
           </Flex>
-          <FactorBars factors={result.factors} />
+          <WhyList factors={result.factors} />
         </div>
       )}
     </Card>

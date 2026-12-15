@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { App, Badge, Flex, Form, Modal, Select, Skeleton, Typography } from 'antd';
 import { get, patch } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
+import { PageIntro } from '../../components/PageIntro';
+import { useSession } from '../../auth/session';
 import type { Tier } from '../../lib/labels';
 import { LeadDrawer } from './LeadDrawer';
 import { ScoreBadge } from './LeadParts';
@@ -22,6 +24,7 @@ const COLUMNS = [
 /** Leads by status; drag a card to another column to change it. Losing a lead asks for the reason. */
 export function PipelinePage() {
   const { message } = App.useApp();
+  const { saleId, saleName } = useSession();
   const [cards, setCards] = useState<Card[] | null>(null);
   const [reasons, setReasons] = useState<string[]>([]);
   const [over, setOver] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export function PipelinePage() {
   const [peek, setPeek] = useState<number | null>(null);
   const [form] = Form.useForm<{ reason: string }>();
 
-  const load = useCallback(() => get<Card[]>('/api/lead-scoring/pipeline').then(setCards), []);
+  const load = useCallback(() => get<Card[]>(`/api/lead-scoring/pipeline${saleId ? `?sale_id=${saleId}` : ''}`).then(setCards), [saleId]);
   useEffect(() => { load(); loadOptions().then((o) => setReasons(o.lost_reasons)).catch(() => undefined); }, [load]);
 
   const move = async (id: number, status: string, lostReason?: string) => {
@@ -54,7 +57,11 @@ export function PipelinePage() {
 
   return (
     <>
-      <PageHeader title="Pipeline lead" description="Thành công và Đã hủy gồm lead đóng trong 30 ngày gần đây" />
+      <PageHeader title="Pipeline" description={saleName ? `Khách của ${saleName}` : undefined} />
+      <PageIntro id="pipeline">
+        Mỗi cột là một giai đoạn làm việc với khách. Kéo thẻ khách sang cột khác khi tình trạng thay đổi; nếu khách không mua nữa, kéo sang
+        "Đã hủy" và chọn lý do. Con số trên thẻ là khả năng đặt tour. Hai cột cuối chỉ hiện khách chốt hoặc hủy trong 30 ngày gần đây.
+      </PageIntro>
       {!cards ? <Skeleton active paragraph={{ rows: 10 }} /> : (
         <div className="kanban">
           {COLUMNS.map((col) => {

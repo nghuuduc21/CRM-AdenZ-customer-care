@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { App, Button, Descriptions, Drawer, Empty, Flex, Grid, Skeleton, Space, Timeline, Typography } from 'antd';
 import { BulbOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
-import { dateTime, pct, shortVnd, vnd } from '../../lib/labels';
-import { FactorBars, ScoreBadge, TierTag } from './LeadParts';
+import { TIER_HINT, dateTime, shortVnd, vnd } from '../../lib/labels';
+import { ScoreBadge, TierTag, WhyList } from './LeadParts';
 import { loadOptions, type LeadDetail, type LeadScore, type Options } from './lead.api';
 
 const responseText = (minutes: number | null) =>
@@ -32,7 +32,7 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
     setBusy(type);
     try {
       const r = await post<{ before: number | null; after: LeadScore | null }>(`/api/lead-scoring/leads/${leadId}/activities`, { type });
-      message.success(r.after ? `Đã ghi nhận. Điểm ${r.before ?? '–'} → ${r.after.score}` : 'Đã ghi nhận');
+      message.success(r.after ? `Đã ghi lại. Khả năng đặt tour ${r.before ?? '–'}% → ${r.after.score}%` : 'Đã ghi lại');
       await load(leadId);
       onChanged?.();
     } catch (e) {
@@ -55,8 +55,8 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
               <Flex gap={16} align="center">
                 <ScoreBadge score={s.score} tier={s.tier} large />
                 <div>
-                  <div>Xác suất đặt tour trong 90 ngày: <Typography.Text strong>{pct(s.probability, 1)}</Typography.Text></div>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>Điểm theo quy tắc cũ: {s.rule_score ?? '—'}/100</Typography.Text>
+                  <div>Khả năng đặt tour trong 90 ngày: <Typography.Text strong>{s.score}%</Typography.Text></div>
+                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>{TIER_HINT[s.tier]}</Typography.Text>
                 </div>
               </Flex>
               <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px' }}>
@@ -64,15 +64,15 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
                 <div style={{ marginTop: 4 }}>{s.next_action}</div>
               </div>
               <div>
-                <Typography.Title level={5}>Vì sao có điểm này</Typography.Title>
-                <FactorBars factors={s.factors} />
+                <Typography.Title level={5}>Vì sao được đánh giá như vậy</Typography.Title>
+                <WhyList factors={s.factors} />
               </div>
             </>
-          ) : <Typography.Text type="secondary">Lead đã đóng, không còn chấm điểm.</Typography.Text>}
+          ) : <Typography.Text type="secondary">Khách này đã chốt hoặc đã hủy nên không còn đánh giá.</Typography.Text>}
 
           {f.is_open && options && (
             <div>
-              <Typography.Title level={5}>Ghi nhận chăm sóc</Typography.Title>
+              <Typography.Title level={5}>Vừa làm gì với khách? Bấm để ghi lại</Typography.Title>
               <Flex wrap gap={8}>
                 {Object.entries(options.activity_types).map(([key, label]) => (
                   <Button key={key} loading={busy === key} disabled={busy !== null && busy !== key} onClick={() => log(key)}>{label}</Button>

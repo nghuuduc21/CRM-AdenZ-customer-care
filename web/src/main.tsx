@@ -5,25 +5,36 @@ import { App as AntApp, Spin } from 'antd';
 import 'dayjs/locale/vi';
 import './global.css';
 import { ThemeProvider } from './layout/theme';
-import { SessionProvider, useSession } from './auth/session';
+import { HOME, SessionProvider, useSession } from './auth/session';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/auth/Login';
 import { LeadsPage } from './pages/lead-scoring/Leads';
 import { PipelinePage } from './pages/lead-scoring/Pipeline';
 import { ModelPage } from './pages/lead-scoring/Model';
+import { TodayPage } from './pages/workflow/Today';
+import { OverviewPage } from './pages/workflow/Overview';
+import { MarketingPage } from './pages/workflow/Marketing';
+import { ProcessPage } from './pages/workflow/Process';
 
 function Routed() {
-  const { user, loading } = useSession();
+  const { user, loading, role } = useSession();
   if (loading) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}><Spin size="large" /></div>;
   if (!user) return <LoginPage />;
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route index element={<Navigate to="/cham-diem" replace />} />
-        <Route path="cham-diem" element={<LeadsPage />} />
+        <Route index element={<Navigate to={HOME[role ?? 'sale']} replace />} />
+        <Route path="hom-nay" element={<TodayPage />} />
+        <Route path="tong-quan" element={<OverviewPage />} />
+        <Route path="marketing" element={<MarketingPage />} />
+        <Route path="quy-trinh" element={<ProcessPage />} />
+        <Route path="khach-tiem-nang" element={<LeadsPage />} />
         <Route path="pipeline-lead" element={<PipelinePage />} />
-        <Route path="mo-hinh" element={<ModelPage />} />
-        <Route path="*" element={<Navigate to="/cham-diem" replace />} />
+        <Route path="hieu-qua" element={<ModelPage />} />
+        {/* Earlier addresses */}
+        <Route path="cham-diem" element={<Navigate to="/khach-tiem-nang" replace />} />
+        <Route path="mo-hinh" element={<Navigate to="/hieu-qua" replace />} />
+        <Route path="*" element={<Navigate to={HOME[role ?? 'sale']} replace />} />
       </Route>
     </Routes>
   );

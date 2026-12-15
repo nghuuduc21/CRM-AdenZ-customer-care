@@ -1,56 +1,55 @@
 import { useState, type ReactNode } from 'react';
-import { Empty, Tag, Typography } from 'antd';
-import { CaretDownFilled, CaretUpFilled } from '@ant-design/icons';
-import { TIER_COLOR, TIER_LABEL, type Tier } from '../../lib/labels';
+import { Tag, Tooltip, Typography } from 'antd';
+import { CheckCircleFilled, ExclamationCircleFilled } from '@ant-design/icons';
+import { TIER_COLOR, TIER_HINT, TIER_LABEL, type Tier } from '../../lib/labels';
 import type { Factor } from './lead.api';
 
-export const TierTag = ({ tier }: { tier: Tier }) => <Tag color={TIER_COLOR[tier]} style={{ marginInlineEnd: 0 }}>{TIER_LABEL[tier]}</Tag>;
+export const TierTag = ({ tier }: { tier: Tier }) => (
+  <Tooltip title={TIER_HINT[tier]}><Tag color={TIER_COLOR[tier]} style={{ marginInlineEnd: 0 }}>{TIER_LABEL[tier]}</Tag></Tooltip>
+);
 
+/** The chance (in %) that the customer books a tour within 90 days, coloured by level. */
 export function ScoreBadge({ score, tier, large }: { score: number | null; tier: Tier | null; large?: boolean }) {
   return (
-    <span className={`lead-score ${tier ?? 'none'}${large ? ' lg' : ''}`} title="Xác suất đặt tour trong 90 ngày, × 100" aria-label={score === null ? 'Chưa chấm' : `${score} điểm`}>
-      {score ?? '–'}
-    </span>
+    <Tooltip title={score === null ? 'Chưa đánh giá' : `Khả năng đặt tour trong 90 ngày: ${score}%`}>
+      <span className={`lead-score ${tier ?? 'none'}${large ? ' lg' : ''}`} aria-label={score === null ? 'Chưa đánh giá' : `${score}% khả năng đặt tour`}>
+        {score === null ? '–' : <>{score}<small style={{ fontSize: '0.6em', fontWeight: 600 }}>%</small></>}
+      </span>
+    </Tooltip>
   );
 }
 
-const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toLocaleString('vi-VN', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
+/** "Khách cũ quay lại, đã phản hồi lại" — the two strongest reasons in one line. */
+export const reasonLine = (factors: Factor[]) => {
+  const plus = factors.filter((f) => f.impact > 0).slice(0, 2).map((f) => f.label.replace(/^Nguồn: /, 'đến từ '));
+  return plus.length ? plus.join(', ') : 'Chưa có điểm nổi bật';
+};
+export const concernLine = (factors: Factor[]) => {
+  const minus = factors.find((f) => f.impact < 0);
+  return minus ? minus.label.replace(/^Nguồn: /, 'Đến từ ') : null;
+};
 
-/** Why the lead scores above or below the average lead: one bar per factor, centred on zero. */
-export function FactorBars({ factors }: { factors: Factor[] }) {
-  if (!factors.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa đủ thông tin" />;
-  const max = Math.max(...factors.map((f) => Math.abs(f.impact)), 0.5);
+/** What raises and lowers this customer's chance, compared with an average lead. */
+export function WhyList({ factors }: { factors: Factor[] }) {
+  const plus = factors.filter((f) => f.impact > 0), minus = factors.filter((f) => f.impact < 0);
+  if (!factors.length) return <Typography.Text type="secondary">Chưa đủ thông tin để giải thích.</Typography.Text>;
   return (
-    <div>
-      {factors.map((f) => (
-        <div key={f.key} className="factor-row" title={`${f.label}: ${signed(f.impact)} log-odds so với lead trung bình`}>
-          <Typography.Text ellipsis>{f.label}</Typography.Text>
-          <div className="factor-track">
-            <i className={f.impact >= 0 ? 'pos' : 'neg'} style={{ width: `${(Math.abs(f.impact) / max) * 50}%`, ...(f.impact >= 0 ? { left: '50%' } : { right: '50%' }) }} />
-          </div>
-          <Typography.Text type="secondary" style={{ textAlign: 'right', fontSize: 13 }}>
-            {f.impact >= 0 ? <CaretUpFilled style={{ color: 'var(--c-model)' }} /> : <CaretDownFilled style={{ color: 'var(--c-neg)' }} />} {signed(f.impact)}
-          </Typography.Text>
+    <div style={{ display: 'grid', gap: 6 }}>
+      {plus.map((f) => (
+        <div key={f.key} style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+          <CheckCircleFilled style={{ color: 'var(--c-model)', flex: 'none' }} /><span>{f.label}</span>
+        </div>
+      ))}
+      {minus.map((f) => (
+        <div key={f.key} style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+          <ExclamationCircleFilled style={{ color: 'var(--c-neg)', flex: 'none' }} /><span>{f.label}</span>
         </div>
       ))}
     </div>
   );
 }
 
-/** Top reasons in a table cell: an arrow (direction) and the label (identity), never colour alone. */
-export function ReasonList({ factors, limit = 3 }: { factors: Factor[]; limit?: number }) {
-  return (
-    <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-      {factors.slice(0, limit).map((f) => (
-        <Typography.Text key={f.key} ellipsis={{ tooltip: f.label }} style={{ fontSize: 13 }}>
-          {f.impact >= 0 ? <CaretUpFilled style={{ color: 'var(--c-model)' }} /> : <CaretDownFilled style={{ color: 'var(--c-neg)' }} />} {f.label}
-        </Typography.Text>
-      ))}
-    </div>
-  );
-}
-
-/** Shared hover tooltip for SVG charts: render <Tip/> once, call show/hide from the marks. */
+/** Shared hover tooltip for SVG charts. */
 export function useVizTip() {
   const [tip, setTip] = useState<{ x: number; y: number; body: ReactNode } | null>(null);
   const show = (event: { clientX: number; clientY: number }, body: ReactNode) => setTip({ x: event.clientX, y: event.clientY, body });
