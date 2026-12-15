@@ -33,7 +33,7 @@ Lead conversion model experiments are documented in [`docs/lead-conversion-model
 
 ## Lead scoring (chấm điểm khách hàng tiềm năng)
 
-Đề tài: ứng dụng chấm điểm khách hàng tiềm năng trên dữ liệu CRM. `npm run seed:crm` tạo một CRM du lịch mô phỏng (khách, lead, hoạt động, email, đơn), huấn luyện mô hình hồi quy logistic và chấm điểm các lead đang mở. Giao diện chia theo vai trò (sale, quản lý, marketing, quản trị). Mỗi khách có ba con số tách riêng: **điểm quy tắc** (khách chưa mua), **phân khúc RFM** (khách đã mua) và **khả năng mua 90 ngày** (lead đang mở); màn hình **Khách hàng & phân khúc** đặt hai trục giá trị và nhu cầu cạnh nhau. Có thêm API `/api/v1` dùng API key (tài liệu tại `/api-docs.html`). Phương pháp, kết quả và kịch bản demo: [docs/lead-scoring.md](docs/lead-scoring.md).
+Đề tài: ứng dụng chấm điểm khách hàng tiềm năng trên dữ liệu CRM. `npm run seed:crm` tạo một CRM du lịch mô phỏng (khách, lead, hoạt động, email, đơn), huấn luyện mô hình hồi quy logistic và chấm điểm các lead đang mở. Giao diện chia theo vai trò (sale, quản lý, marketing, quản trị). Mỗi khách có ba con số tách riêng: **điểm quy tắc** (khách chưa mua), **phân khúc RFM** (khách đã mua) và **khả năng mua 90 ngày** (lead đang mở); màn hình **Khách hàng & phân khúc** đặt hai trục giá trị và nhu cầu cạnh nhau. Màn hình **Chỉ số vận hành** (`/chi-so`) tính sáu KPI của mục 6.2 trong báo cáo theo tháng và theo sale: thời gian phản hồi đầu, tỷ lệ tiếp nhận, độ đầy đủ báo giá, chuyển đổi theo cohort 90 ngày, Precision@K và tác vụ quá hạn. Có thêm API `/api/v1` dùng API key (tài liệu tại `/api-docs.html`). Phương pháp, kết quả và kịch bản demo: [docs/lead-scoring.md](docs/lead-scoring.md).
 
 ```powershell
 npm run seed:all   # seed:demo rồi seed:crm

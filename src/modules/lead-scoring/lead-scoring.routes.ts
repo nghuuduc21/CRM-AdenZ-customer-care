@@ -7,6 +7,7 @@ import { DESTINATIONS, LEAD_STATUS, LOST_REASONS, SOURCES } from './lead-scoring
 import { factsFromInput } from './lead-scoring.input.js';
 import { createLeadScoringService, ruleScore, scoreFacts } from './lead-scoring.service.js';
 import { createLeadWorkflow } from './lead-scoring.workflow.js';
+import { createLeadKpi } from './lead-scoring.kpi.js';
 
 // The demo partition: this learning project only ever reads and writes is_demo rows.
 const DEMO = true;
@@ -142,6 +143,12 @@ export function createLeadScoringRouter(pool: Pool) {
     const sale = saleScope(request, response);
     if (sale === null) { response.status(400).json({ error: 'Chọn sale để xem danh sách hôm nay.' }); return; }
     try { response.json(await workflow.today(DEMO, sale)); } catch (error) { fail(response, error, 'Không thể tải danh sách hôm nay.'); }
+  });
+
+  const kpi = createLeadKpi(pool);
+  router.get('/lead-scoring/kpi', async (_request, response) => {
+    if (!allow(response, ['admin', 'boss'])) return;
+    try { response.json(await kpi.report(DEMO)); } catch (error) { fail(response, error, 'Không thể tính chỉ số vận hành.'); }
   });
 
   router.get('/lead-scoring/overview', async (_request, response) => {

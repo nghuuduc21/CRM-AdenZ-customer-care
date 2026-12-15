@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Select, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  ApartmentOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, ExperimentOutlined, HistoryOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
+  ApartmentOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, ExperimentOutlined, HistoryOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
   NotificationOutlined, PhoneOutlined, ProjectOutlined, QuestionCircleOutlined, SearchOutlined, SunOutlined, TeamOutlined,
 } from '@ant-design/icons';
 import { get } from '../api/client';
@@ -31,6 +31,7 @@ const I = {
   leads: { to: '/khach-tiem-nang', icon: <TeamOutlined />, label: 'Khách tiềm năng' },
   segments: { to: '/phan-khuc', icon: <ClusterOutlined />, label: 'Khách hàng & phân khúc' },
   pipeline: { to: '/pipeline-lead', icon: <ProjectOutlined />, label: 'Pipeline' },
+  kpi: { to: '/chi-so', icon: <LineChartOutlined />, label: 'Chỉ số vận hành' },
   model: { to: '/hieu-qua', icon: <ExperimentOutlined />, label: 'Hiệu quả đánh giá' },
   process: { to: '/quy-trinh', icon: <ApartmentOutlined />, label: 'Quy trình' },
   api: { to: '/api-docs.html', icon: <ApiOutlined />, label: 'Tài liệu API', href: true },
@@ -40,11 +41,12 @@ const I = {
 /** Each role starts on its own screen and sees only what it works with. */
 const NAV: Record<Role, Section[]> = {
   sale: [{ items: [I.today, I.leads, I.pipeline, I.segments] }, { group: 'Tìm hiểu', items: [I.process] }],
-  boss: [{ items: [I.overview, I.leads, I.segments, I.pipeline, I.today] }, { group: 'Phân tích', items: [I.marketing, I.model] }, { group: 'Tìm hiểu', items: [I.process] }],
+  boss: [{ items: [I.overview, I.leads, I.segments, I.pipeline, I.today] }, { group: 'Phân tích', items: [I.kpi, I.marketing, I.model] }, { group: 'Tìm hiểu', items: [I.process] }],
   marketing: [{ items: [I.marketing, I.segments, I.leads] }, { group: 'Phân tích', items: [I.model] }, { group: 'Tìm hiểu', items: [I.process] }],
   admin: [
     { items: [I.process, I.overview, I.today, I.marketing] },
-    { group: 'Dữ liệu', items: [I.leads, I.segments, I.pipeline, I.model] },
+    { group: 'Dữ liệu', items: [I.leads, I.segments, I.pipeline] },
+    { group: 'Phân tích', items: [I.kpi, I.model] },
     { group: 'Khác', items: [I.api, I.classic] },
   ],
 };
