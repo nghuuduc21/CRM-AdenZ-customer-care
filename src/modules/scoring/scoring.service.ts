@@ -1,9 +1,9 @@
 import type { Pool } from 'pg';
 import type { Settings } from '../settings/settings.defaults.js';
-import type { Weights } from './scoring.constants.js';
+import { RULES_VERSION, type Weights } from './scoring.constants.js';
 
-type Fact={customer_id:string;email_primary:string|null;phone_primary:string|null;source_name:string|null;sale_id:string|null;sale_name:string|null;completed_count:number;last_trip:string|null;last_order_at:Date|null;total_spend:string;trip_dates:string[]|null;trip_months:number[]|null;destinations:string[]|null;lead_count:number;lead_status:string|null;status_code:number|null;quote_status:string|null;lead_service:string|null;lead_source:string|null;lead_updated_at:Date|null;last_activity:Date|null;opened_at:Date|null;clicked_at:Date|null;source_type:string|null;source_label:string|null;action_source:string|null;activity_internal:boolean|null;quote_count:number;quote_statuses:string[]|null;latest_quote_at:Date|null};
-type Score={id:number;kind:'buyer'|'prospect';r:number|null;f:number|null;m:number|null;spend:number;lastTrip:string|null;leadScore:number|null;propensity:'high'|'medium'|'low';next:string|null;month:number|null;churn:'high'|'medium'|'low'|'insufficient_history';visited:string[];reasons:string[];segment:string;prediction:number};
+export type Fact={customer_id:string;email_primary:string|null;phone_primary:string|null;source_name:string|null;sale_id:string|null;sale_name:string|null;completed_count:number;last_trip:string|null;last_order_at:Date|null;total_spend:string;trip_dates:string[]|null;trip_months:number[]|null;destinations:string[]|null;lead_count:number;lead_status:string|null;status_code:number|null;quote_status:string|null;lead_service:string|null;lead_source:string|null;lead_updated_at:Date|null;last_activity:Date|null;opened_at:Date|null;clicked_at:Date|null;source_type:string|null;source_label:string|null;action_source:string|null;activity_internal:boolean|null;quote_count:number;quote_statuses:string[]|null;latest_quote_at:Date|null};
+export type Score={id:number;kind:'buyer'|'prospect';r:number|null;f:number|null;m:number|null;spend:number;lastTrip:string|null;leadScore:number|null;propensity:'high'|'medium'|'low';next:string|null;month:number|null;churn:'high'|'medium'|'low'|'insufficient_history';visited:string[];reasons:string[];segment:string;prediction:number};
 const DAY=86_400_000;
 const age=(date:Date|null,now:Date)=>date?Math.max(0,Math.floor((now.getTime()-date.getTime())/DAY)):Infinity;
 const diffDays=(a:string,b:string)=>Math.round((Date.parse(`${b.slice(0,10)}T00:00:00Z`)-Date.parse(`${a.slice(0,10)}T00:00:00Z`))/DAY);
@@ -52,20 +52,20 @@ export function createScoringService(pool:Pool){
           churn_risk=EXCLUDED.churn_risk,visited=EXCLUDED.visited,reasons=EXCLUDED.reasons,updated_at=now()`,[s.id,s.kind==='prospect'?'lead':'buyer',s.segment,s.r,s.f,s.m,s.spend,s.lastTrip,s.leadScore,s.propensity,s.next,s.month,s.churn,JSON.stringify(s.visited),JSON.stringify(s.reasons)]);
         const storedSegment=s.kind==='prospect'?`prospect_${s.segment}`:s.segment,potentialTier=s.kind==='prospect'?s.segment:null;
         await db.query(`INSERT INTO customer_insights(customer_id,customer_kind,r_score,f_score,m_score,potential_score,potential_tier,segment_code,score_reasons,predicted_purchase,predicted_purchase_score,suggested_destination,preferred_travel_month,churn_risk,prediction_method,is_demo,calculated_at)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,'transparent_rules_v1',$15,now()) ON CONFLICT(customer_id) DO UPDATE SET
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$16,$15,now()) ON CONFLICT(customer_id) DO UPDATE SET
           customer_kind=EXCLUDED.customer_kind,r_score=EXCLUDED.r_score,f_score=EXCLUDED.f_score,m_score=EXCLUDED.m_score,potential_score=EXCLUDED.potential_score,
           potential_tier=EXCLUDED.potential_tier,segment_code=EXCLUDED.segment_code,score_reasons=EXCLUDED.score_reasons,predicted_purchase=EXCLUDED.predicted_purchase,
           predicted_purchase_score=EXCLUDED.predicted_purchase_score,suggested_destination=EXCLUDED.suggested_destination,preferred_travel_month=EXCLUDED.preferred_travel_month,
-          churn_risk=EXCLUDED.churn_risk,prediction_method=EXCLUDED.prediction_method,is_demo=EXCLUDED.is_demo,calculated_at=now()`,[s.id,s.kind,s.r,s.f,s.m,s.leadScore,potentialTier,storedSegment,JSON.stringify(s.reasons),s.propensity,s.prediction,s.next,s.month,s.churn,includeDemo]);
+          churn_risk=EXCLUDED.churn_risk,prediction_method=EXCLUDED.prediction_method,is_demo=EXCLUDED.is_demo,calculated_at=now()`,[s.id,s.kind,s.r,s.f,s.m,s.leadScore,potentialTier,storedSegment,JSON.stringify(s.reasons),s.propensity,s.prediction,s.next,s.month,s.churn,includeDemo,RULES_VERSION]);
         if(old.rows[0]&&old.rows[0].segment_code!==storedSegment){changed++;await db.query('INSERT INTO care_segment_history(customer_id,from_segment,to_segment) VALUES($1,$2,$3)',[s.id,old.rows[0].segment_code,storedSegment]);}
       }await db.query('COMMIT');}catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
       const bySegment:Record<string,number>={};for(const s of scores)bySegment[s.segment]=(bySegment[s.segment]||0)+1;
-      return{scored:scores.length,changed,bySegment,method:'transparent_rules_v1'};
+      return{scored:scores.length,changed,bySegment,method:RULES_VERSION};
     },
   };
 }
 
-function calculate(x:Fact,m:number,popular:string[],transitions:Map<string,Map<string,number>>,w:Weights,now:Date):Score{
+export function calculate(x:Fact,m:number,popular:string[],transitions:Map<string,Map<string,number>>,w:Weights,now:Date):Score{
   const reasons:string[]=[],past=(x.trip_dates??[]).map(d=>d.slice(0,10)).filter(d=>Date.parse(`${d}T00:00:00Z`)<=now.getTime()),visited=[...new Set(x.destinations??[])];
   const lastDest=visited.at(-1),next=[destination(x.lead_service),...(transitions.get(lastDest??'')?[...transitions.get(lastDest??'')!].sort((a,b)=>b[1]-a[1]).map(a=>a[0]):[]),...popular].find(d=>!!d&&(!visited.includes(d)||d===destination(x.lead_service)))??null;
   const lastTripDate=x.last_trip?new Date(`${x.last_trip.slice(0,10)}T00:00:00Z`):x.last_order_at;
@@ -77,13 +77,18 @@ function calculate(x:Fact,m:number,popular:string[],transitions:Map<string,Map<s
     let p=(r===5?30:r===4?20:r===3?10:0)+(f>=4?20:f===3?10:0);if(month){const ahead=(month-(now.getUTCMonth()+1)+12)%12;if(ahead>=1&&ahead<=4){p+=20;reasons.push(`Sắp tới tháng thường đi ${month}`);}}if(churn==='high')p-=20;prediction=Math.max(0,Math.min(100,p));
   }else{kind='prospect';let p=0;const add=(n:number,why:string)=>{if(n){p+=n;reasons.push(`${n>0?'+':''}${n} ${why}`);}};
     if(x.status_code===3||x.lead_status==='Đang xử lý')add(w.status_processing,'lead đang được tư vấn');else if(x.status_code===0||x.lead_status==='Chưa tiếp nhận')add(w.status_new,'lead mới chưa tiếp nhận');else if(x.status_code===2||x.lead_status==='Đã hủy')add(w.status_cancelled,'lead đã hủy');
+    // Quote evidence: structured quotes first; the text status counts only when no quote record exists (fix 2026-12-15).
+    const textQuote=x.quote_count===0&&/báo giá|tính giá/i.test(x.quote_status||'');
     if(x.quote_count>0){add(w.has_quote,`có ${x.quote_count} báo giá trong dữ liệu CRM`);if((x.quote_statuses||[]).some(status=>/tính giá xong/i.test(status)))add(w.quote_done,'trạng thái báo giá nguồn là Đã tính giá xong');}
+    else if(textQuote){add(w.has_quote,`trạng thái báo giá ghi "${x.quote_status}" (chưa có bản ghi báo giá chi tiết)`);if(/tính giá xong/i.test(x.quote_status||''))add(w.quote_done,'trạng thái báo giá là Đã tính giá xong');}
+    // Reachability: has_phone_email was declared but never applied before 2026-12-15.
+    if(x.email_primary&&x.phone_primary)add(w.has_phone_email,'có đủ số điện thoại và email để liên hệ');
     const lastTouch=x.activity_internal===false?x.last_activity:null;
     const idle=age(lastTouch,now);if(lastTouch&&idle<=14)add(w.touch_14d,`hoạt động CRM không nội bộ cách ${idle} ngày`);else if(lastTouch&&idle<=30)add(w.touch_30d,`hoạt động CRM không nội bộ cách ${idle} ngày`);else if(lastTouch&&idle>90)add(w.idle_90d,`hoạt động CRM gần nhất cách ${idle} ngày`);
     const source=(x.lead_source||x.source_name||'').toLocaleLowerCase('vi');if(/giới thiệu|khách cũ/.test(source))add(w.source_referral,'nguồn lead CRM được nhận diện là giới thiệu');else if(/facebook|google|quảng cáo|ads/.test(source))add(w.source_ads,'nguồn lead CRM được nhận diện là quảng cáo');if(x.opened_at&&age(x.opened_at,now)<=30)add(w.opened_30d,'mở email Care trong 30 ngày');if(x.clicked_at&&age(x.clicked_at,now)<=30)add(w.clicked_30d,'bấm email Care trong 30 ngày');
     leadScore=Math.max(0,Math.min(100,p));segment=leadScore>=70?'hot':leadScore>=40?'warm':'cold';prediction=leadScore;
   }
-  if(x.completed_count===0){if(x.activity_internal===true)reasons.push('Hoạt động gần nhất được CRM đánh dấu nội bộ; không tính là khách đã tương tác');if(x.source_type)reasons.push(`Loại nguồn hoạt động CRM: ${x.source_type}`);if(x.source_label)reasons.push(`Nhãn nguồn hoạt động CRM: ${x.source_label}`);if(x.action_source)reasons.push(`Hành động activity CRM: ${x.action_source}`);if(x.lead_count>0&&!x.lead_source&&!x.source_name)reasons.push('Raw không ghi nguồn lead; không cộng/trừ điểm theo nguồn');if(x.lead_count>0&&x.quote_count===0)reasons.push('Chưa thấy báo giá được lưu trong dữ liệu; không cộng điểm báo giá');if(x.lead_count>0&&!x.last_activity)reasons.push('Chưa có hoạt động liên kết để xác định lần chăm sóc khách gần nhất');}
+  if(x.completed_count===0){if(x.activity_internal===true)reasons.push('Hoạt động gần nhất được CRM đánh dấu nội bộ; không tính là khách đã tương tác');if(x.source_type)reasons.push(`Loại nguồn hoạt động CRM: ${x.source_type}`);if(x.source_label)reasons.push(`Nhãn nguồn hoạt động CRM: ${x.source_label}`);if(x.action_source)reasons.push(`Hành động activity CRM: ${x.action_source}`);if(x.lead_count>0&&!x.lead_source&&!x.source_name)reasons.push('Raw không ghi nguồn lead; không cộng/trừ điểm theo nguồn');if(x.lead_count>0&&x.quote_count===0&&!/báo giá|tính giá/i.test(x.quote_status||''))reasons.push('Chưa thấy báo giá được lưu trong dữ liệu; không cộng điểm báo giá');if(x.status_code===2||x.lead_status==='Đã hủy')reasons.push('Lead gần nhất đã hủy: không đưa vào danh sách cần liên hệ');if(x.lead_count>0&&!x.last_activity)reasons.push('Chưa có hoạt động liên kết để xác định lần chăm sóc khách gần nhất');}
   if(next)reasons.push(`Điểm đến gợi ý ${next} theo lịch sử/nhu cầu lead`);if(month)reasons.push(`Tháng thường đi: ${month}`);
   return{id:Number(x.customer_id),kind,r,f,m:x.completed_count>0?m:null,spend,lastTrip:x.last_trip,leadScore,propensity:prediction>=70?'high':prediction>=40?'medium':'low',next,month,churn,visited,reasons,segment,prediction};
 }

@@ -1,0 +1,24 @@
+# Kết quả kiểm thử chấm điểm quy tắc và phân khúc RFM
+
+Chạy tự động lúc 15:30:18 15/12/2026 bằng `npm run test:bang` · 18/18 ca đạt.
+
+| Mã | Kịch bản | Kết quả kỳ vọng | Kết quả |
+| :-- | :-- | :-- | :-: |
+| TC01 | Lead đang xử lý, chưa có tương tác hay báo giá | Chỉ cộng +20 điểm trạng thái, mức nguội | Đạt |
+| TC02 | Lead có báo giá trong quotes_source, trạng thái "Đã tính giá xong" | +20 +15 +10 = 45, mức ấm | Đạt |
+| TC03 | Hoạt động CRM mới nhưng là tác vụ nội bộ | Không cộng điểm tương tác, ghi rõ lý do | Đạt |
+| TC04 | Tương tác với khách cách 5 / 20 / 120 ngày | Lần lượt +20 / +10 / −20 | Đạt |
+| TC05 | Lead đã hủy | Trừ 30 điểm, chặn ở 0, ghi lý do không đưa vào danh sách liên hệ | Đạt |
+| TC06 | Lead có mọi tín hiệu tốt cùng lúc | Điểm bị chặn ở 100, mức nóng | Đạt |
+| TC07 | Khách có đủ số điện thoại và email (lỗi báo cáo nêu ở 4.3) | Cộng +10; thiếu một trong hai thì không cộng | Đạt |
+| TC08 | Chỉ có trạng thái báo giá dạng chữ, không có bản ghi báo giá (lỗi báo cáo nêu ở 4.3) | Cộng +15 như có báo giá | Đạt |
+| TC09 | Có cả bản ghi báo giá và trạng thái báo giá dạng chữ | Không cộng điểm báo giá hai lần | Đạt |
+| TC10 | Nguồn giới thiệu / quảng cáo / không ghi nguồn | Lần lượt +15 / +5 / 0 | Đạt |
+| TC11 | Khách mở và bấm email trong 30 ngày; tương tác email đã quá 30 ngày | +5 và +15; quá 30 ngày không cộng | Đạt |
+| TC12 | Mã hóa R theo số ngày từ chuyến đi gần nhất | ≤90→5, ≤180→4, ≤365→3, ≤730→2, >730→1 | Đạt |
+| TC13 | Mã hóa F theo số đơn thành công | 1→1, 2→3, 3→4, từ 4 đơn→5 | Đạt |
+| TC14 | Khách chi tiêu cao (M=5) nhưng hơn 2 năm chưa đi (R=1) | Xếp Ngủ đông trước khi xét VIP | Đạt |
+| TC15 | M=5 và (F≥3 hoặc R≥4) | Xếp VIP | Đạt |
+| TC16 | Các phân khúc còn lại theo thứ tự điều kiện | Trung thành, Khách mới, Cần giữ chân, Mua một lần | Đạt |
+| TC17 | Khách đã mua thì không có điểm lead; khách chưa mua thì không có R/F/M | Hai trục tách riêng | Đạt |
+| TC18 | Khả năng mua 90 ngày (Logistic Regression) | Là số riêng 0–100 có ngưỡng nóng/ấm/nguội, không thay điểm quy tắc | Đạt |

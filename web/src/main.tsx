@@ -15,6 +15,7 @@ import { TodayPage } from './pages/workflow/Today';
 import { OverviewPage } from './pages/workflow/Overview';
 import { MarketingPage } from './pages/workflow/Marketing';
 import { ProcessPage } from './pages/workflow/Process';
+import { SegmentsPage } from './pages/segments/Segments';
 
 function Routed() {
   const { user, loading, role } = useSession();
@@ -31,6 +32,7 @@ function Routed() {
         <Route path="khach-tiem-nang" element={<LeadsPage />} />
         <Route path="pipeline-lead" element={<PipelinePage />} />
         <Route path="hieu-qua" element={<ModelPage />} />
+        <Route path="phan-khuc" element={<SegmentsPage />} />
         {/* Earlier addresses */}
         <Route path="cham-diem" element={<Navigate to="/khach-tiem-nang" replace />} />
         <Route path="mo-hinh" element={<Navigate to="/hieu-qua" replace />} />

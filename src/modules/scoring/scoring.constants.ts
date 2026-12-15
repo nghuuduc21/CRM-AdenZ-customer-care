@@ -16,6 +16,17 @@ export const DEFAULT_WEIGHTS = {
 
 export type Weights = typeof DEFAULT_WEIGHTS;
 
+/**
+ * Rule-score formula history. A change makes new scores differ from scores shown in
+ * earlier screenshots and in the report, so each change is dated here.
+ * - v1: original scorecard.
+ * - v2 (2026-12-15): has_phone_email (+10) is now applied when both phone and email exist;
+ *   a text quote status ("Đã gửi báo giá", "Đã tính giá xong") counts as a quote when no
+ *   structured quote record exists (never both).
+ */
+export const RULES_VERSION = 'transparent_rules_v2';
+export const RULES_CHANGED = '2026-12-15';
+
 export const CARE_SEGMENTS = {
   vip:{label:'VIP',kind:'buyer',desc:'Chi nhiều nhất, mua nhiều lần hoặc gần đây'},
   loyal:{label:'Trung thành',kind:'buyer',desc:'Mua từ 2 lần, vẫn còn gắn bó'},

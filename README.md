@@ -33,14 +33,17 @@ Lead conversion model experiments are documented in [`docs/lead-conversion-model
 
 ## Lead scoring (chấm điểm khách hàng tiềm năng)
 
-Đề tài: ứng dụng chấm điểm khách hàng tiềm năng trên dữ liệu CRM. `npm run seed:crm` tạo một CRM du lịch mô phỏng (khách, lead, hoạt động, email, đơn), huấn luyện mô hình hồi quy logistic và chấm điểm các lead đang mở. Ứng dụng có thêm ba màn hình: **Chấm điểm tiềm năng**, **Pipeline lead** và **Mô hình dự đoán**, cùng API `/api/v1` dùng API key (tài liệu tại `/api-docs.html`). Phương pháp, kết quả và kịch bản demo: [docs/lead-scoring.md](docs/lead-scoring.md).
+Đề tài: ứng dụng chấm điểm khách hàng tiềm năng trên dữ liệu CRM. `npm run seed:crm` tạo một CRM du lịch mô phỏng (khách, lead, hoạt động, email, đơn), huấn luyện mô hình hồi quy logistic và chấm điểm các lead đang mở. Giao diện chia theo vai trò (sale, quản lý, marketing, quản trị). Mỗi khách có ba con số tách riêng: **điểm quy tắc** (khách chưa mua), **phân khúc RFM** (khách đã mua) và **khả năng mua 90 ngày** (lead đang mở); màn hình **Khách hàng & phân khúc** đặt hai trục giá trị và nhu cầu cạnh nhau. Có thêm API `/api/v1` dùng API key (tài liệu tại `/api-docs.html`). Phương pháp, kết quả và kịch bản demo: [docs/lead-scoring.md](docs/lead-scoring.md).
 
 ```powershell
 npm run seed:all   # seed:demo rồi seed:crm
 npm run build:web  # giao diện React (cùng khung với AdenZ Care) vào dist/web
 npm run dev        # mở http://127.0.0.1:3100
 npm run check      # kiểm tra kiểu (máy chủ + giao diện) + kiểm thử
+npm run test:bang  # chạy kiểm thử và ghi bảng Đạt/Không đạt vào docs/ket-qua-kiem-thu.md
 ```
+
+Công thức điểm quy tắc đổi ngày 15/12/2026 (bản v2, ghi trong `src/modules/scoring/scoring.constants.ts`): cộng +10 khi có đủ số điện thoại và email, và tính trạng thái báo giá dạng chữ khi chưa có bản ghi báo giá. Điểm mới vì vậy khác số trong các hình chụp trước ngày này.
 
 Giao diện dùng React + Ant Design, cùng theme và bố cục với ứng dụng AdenZ Care (`web/`). Khi sửa giao diện, chạy thêm `npm run dev:web` (http://127.0.0.1:5174, tự nạp lại khi sửa code). Các màn hình cũ vẫn mở được tại `/classic.html`.
 
