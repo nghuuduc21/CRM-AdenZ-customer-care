@@ -1,0 +1,148 @@
+/*
+ * Colours for everything outside Ant Design components (Ant Design takes the same values from
+ * the theme in theme.tsx). Light is the default; <html data-theme="dark"> switches.
+ * Cards are white on a clearly darker page; borders and table rows are visible, not near-white.
+ */
+:root {
+  --bg: #e9ece9;
+  --surface: #ffffff;
+  --surface-2: #f2f5f1;        /* table header, placeholders, quiet fills */
+  --border: #d4dad4;
+  --border-strong: #b9c2b9;
+  --row-line: #e1e6e1;
+  --row-alt: #f8faf7;
+  --text: #1c1f1c;
+  --muted: #5d6b61;
+  --faint: #8a948c;
+  --accent: #2f7d2a;
+  --accent-soft: #e3f0e0;
+  --warn-bg: #fff1dc;
+  --warn-text: #8a5300;
+  --rail-bg: #1d4a22;
+  --rail-text: rgba(255, 255, 255, 0.86);
+  --rail-muted: rgba(255, 255, 255, 0.6);
+  --rail-hover: rgba(255, 255, 255, 0.09);
+  --rail-active-bg: #ffffff;
+  --rail-active-text: #1d4a22;
+  --rail-line: rgba(255, 255, 255, 0.14);
+  --chart-bar: #2f7d2a;
+  --chart-bar-soft: #c5dcc1;
+  --chart-grid: #e1e6e1;
+  --chart-track: #e8ede7;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --bg: #111512;
+  --surface: #1b211d;
+  --surface-2: #232b25;
+  --border: #354037;
+  --border-strong: #4a574c;
+  --row-line: #2c352e;
+  --row-alt: #1f2621;
+  --text: #e7ece7;
+  --muted: #a3ada5;
+  --faint: #7f8a81;
+  --accent: #4caf50;
+  --accent-soft: #23402a;
+  --warn-bg: #3a2c12;
+  --warn-text: #f0c070;
+  --rail-bg: #0c1f10;
+  --rail-text: rgba(255, 255, 255, 0.82);
+  --rail-muted: rgba(255, 255, 255, 0.55);
+  --rail-hover: rgba(255, 255, 255, 0.07);
+  --rail-active-bg: #4caf50;
+  --rail-active-text: #0c1f10;
+  --rail-line: rgba(255, 255, 255, 0.1);
+  --chart-bar: #4caf50;
+  --chart-bar-soft: #2f4a33;
+  --chart-grid: #2c352e;
+  --chart-track: #262f28;
+  color-scheme: dark;
+}
+
+html, body, #root { margin: 0; padding: 0; min-height: 100%; }
+body {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+svg text { font-family: inherit; }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Tables: a tinted header, visible lines between rows, alternate rows shaded. */
+.ant-table-wrapper .ant-table { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.ant-card .ant-card-body > .ant-table-wrapper .ant-table,
+.ant-card .ant-table-wrapper.care-flush .ant-table { border: 0; border-radius: 0; }
+.ant-table-wrapper .ant-table-thead > tr > th { font-weight: 600; border-bottom: 1px solid var(--border-strong) !important; }
+.ant-table-wrapper .ant-table-tbody > tr > td { border-bottom: 1px solid var(--row-line) !important; }
+.ant-table-wrapper .ant-table-tbody > tr:nth-child(even):not(.ant-table-row-selected) > td { background: var(--row-alt); }
+
+/* Phones: tighter page and card padding. */
+@media (max-width: 767px) {
+  .ant-card .ant-card-body { padding: 16px; }
+  .ant-card .ant-card-head { padding: 0 16px; }
+}
+
+/* Cells centre their content vertically, so one-line and two-line cells sit on the same axis. */
+.ant-table-wrapper .ant-table-thead > tr > th,
+.ant-table-wrapper .ant-table-tbody > tr > td { vertical-align: middle; }
+
+/* Rows that cannot be acted on (e.g. a customer who cannot receive the email) recede. */
+.ant-table-wrapper .ant-table-tbody > tr.care-row-muted > td { color: var(--muted); }
+.ant-table-wrapper .ant-table-tbody > tr.care-row-muted > td .ant-tag { opacity: .7; }
+
+/* Notification list: hover like table rows. */
+.care-notification:hover { background: var(--surface-2) !important; filter: brightness(0.98); }
+.care-notification:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ---------- Sign-in page: brand panel left, form right; the panel hides on small screens ---------- */
+.care-login { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 44%) 1fr; background: var(--surface); }
+.care-login-brand {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 40px 48px; color: #fff;
+  background: radial-gradient(120% 80% at 0% 0%, #3f9b37 0%, transparent 60%), linear-gradient(160deg, #2f7d2a 0%, #1d5a1b 55%, #143f13 100%);
+}
+.care-login-logo { display: inline-flex; align-self: flex-start; background: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); position: relative; z-index: 1; }
+.care-login-logo img { height: 34px; display: block; }
+.care-login-logo-small { display: none; margin-bottom: 28px; box-shadow: none; border: 1px solid var(--border); }
+.care-login-main { display: flex; flex-direction: column; align-items: center; padding: 40px 24px 24px; }
+.care-login-form { width: 100%; max-width: 420px; margin: auto 0; }
+.care-login-form .ant-form-item-label > label { font-weight: 500; }
+.care-login-footer { color: var(--faint); font-size: 13px; text-align: center; padding-top: 24px; }
+@media (max-width: 900px) {
+  .care-login { grid-template-columns: 1fr; }
+  .care-login-brand { display: none; }
+  .care-login-logo-small { display: inline-flex; }
+  .care-login-main { padding: 32px 16px 20px; }
+}
+
+/* ---------- Lead scoring: series colours (validated light + dark, see docs/lead-scoring.md) ---------- */
+:root { --c-model: #2f7d2a; --c-rule: #175cd3; --c-neg: #c4661f; --c-random: #8a948c; --tier-hot: #c4661f; --tier-warm: #b8860b; --tier-cold: #8a948c; }
+html[data-theme='dark'] { --c-model: #4fae48; --c-rule: #5b8def; --c-neg: #d07a2e; --c-random: #7f8a81; --tier-hot: #d07a2e; --tier-warm: #d4a72c; --tier-cold: #7f8a81; }
+.lead-score { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-weight: 700; font-size: 17px; color: #fff; flex: none; }
+.lead-score.hot { background: var(--tier-hot); } .lead-score.warm { background: var(--tier-warm); } .lead-score.cold { background: var(--tier-cold); }
+.lead-score.none { background: var(--surface-2); color: var(--faint); }
+.lead-score.lg { width: 64px; height: 64px; font-size: 26px; border-radius: 16px; }
+.tier-card { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.tier-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.factor-row { display: grid; grid-template-columns: minmax(140px, 42%) 1fr 64px; gap: 10px; align-items: center; padding: 3px 0; }
+.factor-track { position: relative; height: 10px; border-radius: 4px; background: var(--chart-track); }
+.factor-track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border-strong); }
+.factor-track i { position: absolute; top: 0; height: 100%; border-radius: 4px; }
+.factor-track i.pos { background: var(--c-model); } .factor-track i.neg { background: var(--c-neg); }
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 16px; overflow-x: auto; align-items: start; }
+.kcol { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 12px; min-height: 240px; transition: background .15s, border-color .15s; }
+.kcol.over { border-color: var(--accent); background: var(--accent-soft); }
+.kcard { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-top: 8px; cursor: grab; }
+.kcard:hover { border-color: var(--border-strong); }
+.kcard.dragging { opacity: .45; }
+svg.viz { width: 100%; height: auto; display: block; overflow: visible; }
+svg.viz .grid { stroke: var(--chart-grid); } svg.viz .ax { fill: var(--faint); font-size: 12px; } svg.viz .lab { fill: var(--text); font-size: 13px; font-weight: 500; }
+.legend-row { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.legend-row i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.viz-tip { position: fixed; z-index: 1000; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.1); font-size: 13px; max-width: 280px; }

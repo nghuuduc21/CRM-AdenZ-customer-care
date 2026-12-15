@@ -24,7 +24,11 @@ export async function createApp(database: Pool): Promise<Express> {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
-  app.use(express.static(resolve(process.cwd(), 'public')));
+  // The React interface (npm run build:web) first; public/ keeps the API docs page and the earlier screens.
+  const webDirectory = resolve(process.cwd(), 'dist/web');
+  const hasWeb = existsSync(resolve(webDirectory, 'index.html'));
+  if (hasWeb) app.use(express.static(webDirectory, { index: 'index.html' }));
+  app.use(express.static(resolve(process.cwd(), 'public'), { index: hasWeb ? false : 'classic.html' }));
 
   const careDataDirectory = resolve(process.cwd(), process.env.CARE_DATA_DIR || 'data/care');
   const applicationKey = await loadApplicationKey(careDataDirectory, process.env.CARE_SECRET_KEY);
@@ -208,6 +212,11 @@ export async function createApp(database: Pool): Promise<Express> {
       response.status(500).json({ error: 'Không thể đọc dữ liệu demo. Hãy chạy migrations và seed:demo.' });
     }
   });
+
+  // Interface routes (/cham-diem, /mo-hinh, …) are handled by the React router.
+  if (hasWeb) {
+    app.get(/^\/(?!api\/|api$|health$)[^.]*$/, (_request, response) => { response.sendFile(resolve(webDirectory, 'index.html')); });
+  }
 
   return app;
 }

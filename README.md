@@ -37,8 +37,12 @@ Lead conversion model experiments are documented in [`docs/lead-conversion-model
 
 ```powershell
 npm run seed:all   # seed:demo rồi seed:crm
-npm run check      # kiểm tra kiểu + kiểm thử
+npm run build:web  # giao diện React (cùng khung với AdenZ Care) vào dist/web
+npm run dev        # mở http://127.0.0.1:3100
+npm run check      # kiểm tra kiểu (máy chủ + giao diện) + kiểm thử
 ```
+
+Giao diện dùng React + Ant Design, cùng theme và bố cục với ứng dụng AdenZ Care (`web/`). Khi sửa giao diện, chạy thêm `npm run dev:web` (http://127.0.0.1:5174, tự nạp lại khi sửa code). Các màn hình cũ vẫn mở được tại `/classic.html`.
 
 ### Import the all-sheets demo workbook
 
