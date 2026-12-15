@@ -7,6 +7,7 @@ import { PageIntro } from '../../components/PageIntro';
 import { TIER_LABEL, pct, shortVnd } from '../../lib/labels';
 import { SourceBars, type SourceRow } from './SourceBars';
 
+const MIN_SALE_LEADS = 10;
 interface SaleRow {
   id: number; name: string; open_leads: number; hot: number; hot_not_contacted: number; expected_revenue: number;
   median_response_minutes: number | null; won_90: number; closed_90: number;
@@ -69,11 +70,15 @@ export function OverviewPage() {
       )}
 
       <Card title="Theo từng sale" style={{ marginBottom: 16 }} styles={{ body: { padding: 0 } }}>
-        <Table<SaleRow> className="care-flush" rowKey="id" pagination={false} dataSource={data.by_sale}
+        <Table<SaleRow> className="care-flush" rowKey="id" pagination={false} scroll={{ x: 820 }} dataSource={data.by_sale.filter((s) => s.open_leads >= MIN_SALE_LEADS)}
+          footer={() => {
+            const few = data.by_sale.filter((s) => s.open_leads < MIN_SALE_LEADS);
+            return few.length ? <Typography.Text type="secondary" style={{ fontSize: 13 }}>Chưa đủ dữ liệu để so sánh (dưới {MIN_SALE_LEADS} lead đang mở): {few.map((s) => `${s.name} (${s.open_leads})`).join(', ')}</Typography.Text> : null;
+          }}
           onRow={(s) => ({ onClick: () => navigate(`/hom-nay?sale=${s.id}`), style: { cursor: 'pointer' } })}
           columns={[
             { title: 'Sale', dataIndex: 'name', render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
-            { title: 'Đang phụ trách', dataIndex: 'open_leads', align: 'right', render: (v: number) => `${v} khách` },
+            { title: 'Lead đang mở', dataIndex: 'open_leads', align: 'right', render: (v: number) => `${v} lead` },
             { title: 'Rất tiềm năng', dataIndex: 'hot', align: 'right' },
             { title: 'Doanh thu dự kiến', dataIndex: 'expected_revenue', align: 'right', render: shortVnd },
             { title: 'Phản hồi khách mới sau', dataIndex: 'median_response_minutes', align: 'right', render: minutes },

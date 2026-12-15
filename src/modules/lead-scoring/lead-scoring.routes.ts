@@ -45,8 +45,11 @@ export function createLeadScoringRouter(pool: Pool) {
     return true;
   }
 
-  router.get('/lead-scoring/options', (_request, response) => {
-    response.json({ sources: Object.keys(SOURCES), destinations: Object.keys(DESTINATIONS), activity_types: ACTIVITY_TYPES, lost_reasons: LOST_REASONS });
+  router.get('/lead-scoring/options', async (_request, response) => {
+    // baseline: the average booking rate and the level thresholds, so a score can be read as "x times the average".
+    const run = await service.activeModel(DEMO).catch(() => null);
+    const baseline = run ? { base_rate: run.metrics?.dataset?.base_rate ?? null, hot: run.model.thresholds?.hot ?? null, warm: run.model.thresholds?.warm ?? null } : null;
+    response.json({ sources: Object.keys(SOURCES), destinations: Object.keys(DESTINATIONS), activity_types: ACTIVITY_TYPES, lost_reasons: LOST_REASONS, baseline });
   });
 
   router.get('/lead-scoring/leads', async (request, response) => {

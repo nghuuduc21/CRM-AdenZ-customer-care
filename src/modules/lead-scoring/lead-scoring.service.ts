@@ -180,7 +180,7 @@ export function createLeadScoringService(pool: Pool) {
       if (filters.tier && ['hot', 'warm', 'cold'].includes(filters.tier)) { values.push(filters.tier); where.push(`s.tier=$${values.length}`); }
       if (filters.sale_id) { values.push(filters.sale_id); where.push(`l.sale_id=$${values.length}`); }
       if (filters.q) { values.push(`%${filters.q}%`); where.push(`(l.code ILIKE $${values.length} OR c.name ILIKE $${values.length} OR l.destination ILIKE $${values.length})`); }
-      values.push(Math.min(500, filters.limit ?? 200));
+      values.push(Math.min(1000, filters.limit ?? 200));
       const rows = await pool.query(`
         SELECT l.id,l.code,l.customer_id,c.name AS customer_name,l.status_title,l.source_name,l.destination,l.pax_count,
           l.budget_per_pax::float,l.travel_month::text,l.created_at,l.sale_name,s.probability::float,s.score,s.tier,

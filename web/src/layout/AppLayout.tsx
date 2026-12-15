@@ -9,6 +9,7 @@ import {
 import { get } from '../api/client';
 import { HOME, useSession } from '../auth/session';
 import { resetIntros } from '../components/PageIntro';
+import { loadOptions } from '../pages/lead-scoring/lead.api';
 import { ROLE_LABEL, TIER_LABEL, type Role, type Tier } from '../lib/labels';
 import { useThemeMode, type ThemeMode } from './theme';
 
@@ -165,12 +166,13 @@ function ViewAsPicker({ compact }: { compact: boolean }) {
     navigate(HOME[v as Role]);
   };
   return (
-    <Select value={value} onChange={pick} style={{ width: compact ? 160 : 210 }} suffixIcon={<EyeOutlined />} popupMatchSelectWidth={260}
+    <Select value={value} onChange={pick} style={{ width: compact ? 150 : 210 }} popupMatchSelectWidth={240} aria-label="Xem như"
+      prefix={<Tooltip title="Xem hệ thống như vai trò này"><span style={{ color: 'var(--text-secondary)' }}><EyeOutlined />{compact ? '' : ' Xem như'}</span></Tooltip>}
       options={[
-        { value: 'admin', label: 'Xem như: Quản trị' },
-        { value: 'boss', label: 'Xem như: Quản lý' },
-        { value: 'marketing', label: 'Xem như: Marketing' },
-        { label: 'Xem như sale', options: sales.filter((s) => s.open_leads > 20).map((s) => ({ value: `sale:${s.id}`, label: s.name })) },
+        { value: 'admin', label: 'Quản trị' },
+        { value: 'boss', label: 'Quản lý' },
+        { value: 'marketing', label: 'Marketing' },
+        { label: 'Sale', options: sales.filter((s) => s.open_leads > 20).map((s) => ({ value: `sale:${s.id}`, label: s.name })) },
       ]} />
   );
 }
@@ -219,6 +221,7 @@ function HeaderTools({ compact }: { compact: boolean }) {
 }
 
 export function AppLayout() {
+  useEffect(() => { loadOptions().catch(() => undefined); }, []);
   const location = useLocation();
   const screens = Grid.useBreakpoint();
   const [hover, setHover] = useState(false);

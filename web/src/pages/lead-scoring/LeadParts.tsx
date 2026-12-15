@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Tag, Tooltip, Typography } from 'antd';
 import { CheckCircleFilled, ExclamationCircleFilled } from '@ant-design/icons';
 import { TIER_COLOR, TIER_HINT, TIER_LABEL, type Tier } from '../../lib/labels';
+import { versusAverage } from './lead.api';
 import type { Factor } from './lead.api';
 
 export const TierTag = ({ tier }: { tier: Tier }) => (
@@ -11,7 +12,7 @@ export const TierTag = ({ tier }: { tier: Tier }) => (
 /** The chance (in %) that the customer books a tour within 90 days, coloured by level. */
 export function ScoreBadge({ score, tier, large }: { score: number | null; tier: Tier | null; large?: boolean }) {
   return (
-    <Tooltip title={score === null ? 'Chưa đánh giá' : `Khả năng đặt tour trong 90 ngày: ${score}%`}>
+    <Tooltip title={score === null ? 'Chưa đánh giá' : <>Khả năng đặt tour trong 90 ngày: {score}%{versusAverage(score) ? <><br />{versusAverage(score)}</> : null}</>}>
       <span className={`lead-score ${tier ?? 'none'}${large ? ' lg' : ''}`} aria-label={score === null ? 'Chưa đánh giá' : `${score}% khả năng đặt tour`}>
         {score === null ? '–' : <>{score}<small style={{ fontSize: '0.6em', fontWeight: 600 }}>%</small></>}
       </span>
@@ -19,14 +20,15 @@ export function ScoreBadge({ score, tier, large }: { score: number | null; tier:
   );
 }
 
-/** "Khách cũ quay lại, đã phản hồi lại" — the two strongest reasons in one line. */
+const sentence = (s: string) => s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
+/** "Nguồn khách: khách cũ quay lại, khách đã phản hồi lại": the two strongest reasons in one line. */
 export const reasonLine = (factors: Factor[]) => {
-  const plus = factors.filter((f) => f.impact > 0).slice(0, 2).map((f) => f.label.replace(/^Nguồn: /, 'đến từ '));
-  return plus.length ? plus.join(', ') : 'Chưa có điểm nổi bật';
+  const plus = factors.filter((f) => f.impact > 0).slice(0, 2).map((f, i) => (i ? f.label.charAt(0).toLocaleLowerCase('vi') + f.label.slice(1) : f.label));
+  return plus.length ? sentence(plus.join(', ')) : 'Chưa có điểm nổi bật';
 };
 export const concernLine = (factors: Factor[]) => {
   const minus = factors.find((f) => f.impact < 0);
-  return minus ? minus.label.replace(/^Nguồn: /, 'Đến từ ') : null;
+  return minus ? sentence(minus.label) : null;
 };
 
 /** What raises and lowers this customer's chance, compared with an average lead. */

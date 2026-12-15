@@ -4,14 +4,21 @@ export type Role = 'admin' | 'boss' | 'marketing' | 'sale';
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Quản trị', boss: 'Quản lý kinh doanh', marketing: 'Marketing', sale: 'Sale' };
 
 export type Tier = 'hot' | 'warm' | 'cold';
-/** Plain words for the three levels; the model's thresholds stay in the technical details. */
+/*
+ * Glossary, used the same way on every screen:
+ * - Khả năng mua 90 ngày (%), from the model, for open leads: Rất tiềm năng / Tiềm năng / Theo dõi thêm.
+ * - Điểm quy tắc (0–100), from the rule scorecard, for customers who never bought: nóng / ấm / nguội.
+ * - Phân khúc RFM, from past orders, for customers who bought: VIP, Trung thành, Khách mới, ...
+ */
 export const TIER_LABEL: Record<Tier, string> = { hot: 'Rất tiềm năng', warm: 'Tiềm năng', cold: 'Theo dõi thêm' };
 export const TIER_HINT: Record<Tier, string> = {
-  hot: 'Khả năng đặt tour cao nhất. Sale ưu tiên liên hệ ngay.',
+  hot: 'Nhóm 20% khách có khả năng đặt tour cao nhất. Sale ưu tiên liên hệ ngay.',
   warm: 'Có nhu cầu, cần chăm sóc thêm để chốt.',
   cold: 'Chưa sẵn sàng mua. Marketing nuôi dưỡng bằng email.',
 };
 export const TIER_COLOR: Record<Tier, string> = { hot: 'volcano', warm: 'gold', cold: 'default' };
+/** Rule-score levels (report wording); always shown after "Điểm quy tắc". */
+export const RULE_TIER_LABEL: Record<Tier, string> = { hot: 'nóng', warm: 'ấm', cold: 'nguội' };
 
 /** "hôm nay", "hôm qua", "5 ngày trước". */
 export const daysAgo = (value: unknown) => {

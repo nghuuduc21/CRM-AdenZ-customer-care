@@ -79,8 +79,8 @@ export function PipelinePage() {
                     onClick={() => setPeek(c.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPeek(c.id); }}>
                     <ScoreBadge score={c.score} tier={c.tier} />
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <Typography.Text strong style={{ fontSize: 13 }}>{c.code}</Typography.Text>
-                      <Typography.Text ellipsis={{ tooltip: c.customer_name }} style={{ display: 'block' }}>{c.customer_name || '—'}</Typography.Text>
+                      <Typography.Text strong ellipsis={{ tooltip: c.customer_name }} style={{ display: 'block' }}>{c.customer_name || '—'}</Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>{c.code}</Typography.Text>
                       <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 13 }}>
                         {[c.destination, c.pax_count ? `${c.pax_count} khách` : null, c.sale_name].filter(Boolean).join(' · ') || '—'}
                       </Typography.Text>

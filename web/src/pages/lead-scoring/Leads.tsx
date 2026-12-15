@@ -32,7 +32,7 @@ export function LeadsPage() {
   };
 
   const load = useCallback(async () => {
-    const query = new URLSearchParams({ limit: '400' });
+    const query = new URLSearchParams({ limit: '1000' });
     if (tier) query.set('tier', tier);
     if (q) query.set('q', q);
     if (saleId) query.set('sale_id', String(saleId));

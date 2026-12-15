@@ -6,7 +6,8 @@ import { get, post } from '../../api/client';
 import { useSession } from '../../auth/session';
 import { PageHeader } from '../../components/PageHeader';
 import { PageIntro } from '../../components/PageIntro';
-import { date, dateTime, shortVnd, type Tier } from '../../lib/labels';
+import { RULE_TIER_LABEL, date, dateTime, shortVnd, type Tier } from '../../lib/labels';
+import { SEGMENT_LABEL } from './segment.labels';
 import { LeadDrawer } from '../lead-scoring/LeadDrawer';
 import { ScoreBadge } from '../lead-scoring/LeadParts';
 
@@ -38,12 +39,7 @@ const ACTION: Record<`${Group}:${Demand}`, string> = {
   'none:yes': 'Ưu tiên phản hồi theo điểm quy tắc; chưa gọi là VIP',
   'none:no': 'Nuôi dưỡng nhu cầu hoặc dừng liên hệ theo chính sách',
 };
-const SEGMENT: Record<string, { label: string; color: string }> = {
-  vip: { label: 'VIP', color: 'gold' }, loyal: { label: 'Trung thành', color: 'green' }, new: { label: 'Khách mới', color: 'cyan' },
-  one_time: { label: 'Mua một lần', color: 'blue' }, at_risk: { label: 'Cần giữ chân', color: 'orange' }, dormant: { label: 'Ngủ đông', color: 'default' },
-  prospect_hot: { label: 'Chưa mua · nóng', color: 'volcano' }, prospect_warm: { label: 'Chưa mua · ấm', color: 'gold' }, prospect_cold: { label: 'Chưa mua · nguội', color: 'default' },
-};
-const RULE_TIER: Record<Tier, string> = { hot: 'Nóng', warm: 'Ấm', cold: 'Nguội' };
+const SEGMENT = SEGMENT_LABEL, RULE_TIER = RULE_TIER_LABEL;
 const R_TEXT = ['', 'hơn 2 năm', '1–2 năm', '6–12 tháng', '3–6 tháng', 'dưới 3 tháng'];
 const F_TEXT: Record<number, string> = { 1: '1 đơn', 3: '2 đơn', 4: '3 đơn', 5: 'từ 4 đơn' };
 
@@ -65,6 +61,12 @@ export function SegmentsPage() {
   const [text, setText] = useState(q);
   const [peek, setPeek] = useState<CustomerRow | null>(null);
   const [lead, setLead] = useState<number | null>(null);
+  const linked = Number(params.get('khach')) || null;
+  // Opened from a lead ("Xem phân khúc"): show that customer straight away.
+  useEffect(() => {
+    if (!linked) return;
+    get<CustomerRow[]>(`/api/scoring/customers?id=${linked}`).then((r) => { if (r[0]) setPeek(r[0]); }).catch(() => undefined);
+  }, [linked]);
 
   const setFilter = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
@@ -114,7 +116,7 @@ export function SegmentsPage() {
   return (
     <>
       <PageHeader title="Khách hàng & phân khúc"
-        description={saleId ? `Khách của ${saleName}` : 'Giá trị đã mua (RFM) và nhu cầu hiện tại, xem cùng lúc để chọn cách chăm sóc'}
+        description={saleId ? `Khách do ${saleName} phụ trách, gồm cả khách đã mua trước đây` : 'Giá trị đã mua (RFM) và nhu cầu hiện tại, xem cùng lúc để chọn cách chăm sóc'}
         extra={['admin', 'boss', 'marketing'].includes(role ?? '') && (
           <Flex align="center" gap={10}>
             {matrix?.calculated_at && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Chấm lúc {dateTime(matrix.calculated_at)}</Typography.Text>}
@@ -122,9 +124,9 @@ export function SegmentsPage() {
           </Flex>
         )} />
       <PageIntro id="segments" steps={[
-        <><b>Điểm quy tắc (0–100, nóng/ấm/nguội)</b>: chỉ cho khách chưa mua. Cộng trừ theo quy tắc rõ ràng (trạng thái, báo giá, tương tác, nguồn, email), bấm vào khách để xem từng điểm cộng.</>,
+        <><b>Điểm quy tắc (0–100; nóng ≥ 70, ấm 40–69, nguội &lt; 40)</b>: chỉ cho khách chưa mua. Cộng trừ theo quy tắc rõ ràng (trạng thái, báo giá, tương tác, nguồn, email), bấm vào khách để xem từng điểm cộng.</>,
         <><b>Phân khúc RFM</b>: chỉ cho khách đã có đơn thành công. R = mới đi gần đây, F = số lần mua, M = mức chi tiêu.</>,
-        <><b>Khả năng mua 90 ngày (%)</b>: chỉ cho lead đang mở, do mô hình học từ dữ liệu cũ ước tính.</>,
+        <><b>Khả năng mua 90 ngày (%; Rất tiềm năng / Tiềm năng / Theo dõi thêm)</b>: chỉ cho lead đang mở, do mô hình học từ dữ liệu cũ ước tính.</>,
       ]}>
         Mỗi khách có tối đa <b>ba con số trả lời ba câu hỏi khác nhau</b>, không cộng gộp với nhau. Bảng dưới đặt giá trị đã mua cạnh nhu cầu hiện tại để chọn cách chăm sóc, bấm một ô để xem danh sách khách.
       </PageIntro>
@@ -169,12 +171,12 @@ export function SegmentsPage() {
             { title: 'Khách', key: 'name', render: (_, r) => <div><div style={{ fontWeight: 600 }}>{r.name ?? '—'}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{r.code}{r.sale_name && !saleId ? ` · ${r.sale_name}` : ''}</Typography.Text></div> },
             { title: 'Phân khúc', key: 'segment', render: (_, r) => <div><SegmentTag code={r.segment} />{r.kind === 'buyer' && <div style={{ fontSize: 12, marginTop: 4, color: 'var(--text-secondary)' }}>R{r.r} · F{r.f} · M{r.m}</div>}</div> },
             { title: 'Đã mua', key: 'spend', align: 'right', render: (_, r) => (r.orders ? <div>{shortVnd(r.total_spend)}<div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{r.orders} đơn · đi gần nhất {date(r.last_trip)}</div></div> : <Typography.Text type="secondary">Chưa có</Typography.Text>) },
-            { title: <Tooltip title="Chỉ tính cho khách chưa mua">Điểm quy tắc</Tooltip>, key: 'rule', align: 'center', render: (_, r) => (r.rule_score === null ? <Typography.Text type="secondary">—</Typography.Text> : <span><b>{r.rule_score}</b>/100 <Typography.Text type="secondary">{r.rule_tier ? RULE_TIER[r.rule_tier] : ''}</Typography.Text></span>) },
+            { title: <Tooltip title="Chỉ tính cho khách chưa mua">Điểm quy tắc</Tooltip>, key: 'rule', align: 'center', render: (_, r) => (r.rule_score === null ? <Typography.Text type="secondary">—</Typography.Text> : <span><b>{r.rule_score}</b>/100 <Typography.Text type="secondary">· {r.rule_tier ? RULE_TIER[r.rule_tier] : ''}</Typography.Text></span>) },
             { title: <Tooltip title="Chỉ tính cho lead đang mở">Khả năng mua 90 ngày</Tooltip>, key: 'ml', align: 'center', render: (_, r) => (r.lead_id ? <ScoreBadge score={r.ml_score} tier={r.ml_tier} /> : <Typography.Text type="secondary">Không có lead mở</Typography.Text>) },
           ]} />
       </Card>
 
-      <CustomerDrawer row={peek} onClose={() => setPeek(null)} onOpenLead={(id) => setLead(id)} />
+      <CustomerDrawer row={peek} onClose={() => { setPeek(null); if (linked) setFilter({ khach: '' }); }} onOpenLead={(id) => setLead(id)} />
       <LeadDrawer leadId={lead} onClose={() => setLead(null)} onChanged={load} />
     </>
   );

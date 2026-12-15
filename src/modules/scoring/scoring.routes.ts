@@ -30,7 +30,8 @@ export function createScoringRouter(pool:Pool){
   router.get('/scoring/customers',async(request,response)=>{
     const q=request.query,group=typeof q.group==='string'&&q.group in VALUE_GROUPS?q.group as ValueGroup:undefined;
     const segment=typeof q.segment==='string'&&(q.segment in CARE_SEGMENTS||/^prospect_(hot|warm|cold)$/.test(q.segment))?q.segment:undefined;
-    try{response.json(await repository.customers(DEMO,{group,segment,demand:q.demand==='yes'?true:q.demand==='no'?false:undefined,
+    const id=Number(q.id);
+    try{response.json(await repository.customers(DEMO,{id:Number.isSafeInteger(id)&&id>0?id:undefined,group,segment,demand:q.demand==='yes'?true:q.demand==='no'?false:undefined,
       query:typeof q.q==='string'?q.q.trim().slice(0,100)||undefined:undefined,saleId:saleScope(q,response.locals.user as CareUser),limit:Number(q.limit)||200}));}
     catch{response.status(500).json({error:'Không thể tải danh sách khách hàng.'});}
   });

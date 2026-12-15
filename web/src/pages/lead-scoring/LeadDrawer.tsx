@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Descriptions, Drawer, Empty, Flex, Grid, Skeleton, Space, Timeline, Typography } from 'antd';
+import { useNavigate } from 'react-router';
+import { App, Button, Descriptions, Drawer, Empty, Flex, Grid, Skeleton, Space, Tag, Timeline, Typography } from 'antd';
 import { BulbOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
-import { TIER_HINT, dateTime, shortVnd, vnd } from '../../lib/labels';
+import { RULE_TIER_LABEL, TIER_HINT, dateTime, shortVnd, vnd, type Tier } from '../../lib/labels';
+import { SEGMENT_LABEL } from '../segments/segment.labels';
 import { ScoreBadge, TierTag, WhyList } from './LeadParts';
-import { loadOptions, type LeadDetail, type LeadScore, type Options } from './lead.api';
+import { loadOptions, versusAverage, type LeadDetail, type LeadScore, type Options } from './lead.api';
 
 const responseText = (minutes: number | null) =>
   minutes === null ? 'Chưa liên hệ'
@@ -49,13 +51,14 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
       {!detail || !f ? <Skeleton active paragraph={{ rows: 10 }} /> : (
         <Space direction="vertical" size={24} style={{ width: '100%' }}>
           <Typography.Text type="secondary">{f.status_title} · {f.sale_name || 'Chưa phân sale'} · nhận {dateTime(f.created_at)}</Typography.Text>
+          {f.customer_id && <CustomerLine id={f.customer_id} />}
 
           {s ? (
             <>
               <Flex gap={16} align="center">
                 <ScoreBadge score={s.score} tier={s.tier} large />
                 <div>
-                  <div>Khả năng đặt tour trong 90 ngày: <Typography.Text strong>{s.score}%</Typography.Text></div>
+                  <div>Khả năng đặt tour trong 90 ngày: <Typography.Text strong>{s.score}%</Typography.Text>{versusAverage(s.score) ? <Typography.Text type="secondary">, {versusAverage(s.score)}</Typography.Text> : null}</div>
                   <Typography.Text type="secondary" style={{ fontSize: 13 }}>{TIER_HINT[s.tier]}</Typography.Text>
                 </div>
               </Flex>
@@ -106,5 +109,26 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
         </Space>
       )}
     </Drawer>
+  );
+}
+
+interface CustomerSide { segment: string; kind: string; r: number | null; f: number | null; m: number | null; rule_score: number | null; rule_tier: Tier | null; orders: number | null; total_spend: number }
+
+/** The customer's other two numbers (RFM segment or rule score), so a sale sees a VIP without changing screens. */
+function CustomerLine({ id }: { id: number }) {
+  const navigate = useNavigate();
+  const [c, setC] = useState<CustomerSide | null>(null);
+  useEffect(() => { let live = true; get<CustomerSide[]>(`/api/scoring/customers?id=${id}`).then((r) => { if (live) setC(r[0] ?? null); }).catch(() => undefined); return () => { live = false; }; }, [id]);
+  if (!c) return null;
+  const label = SEGMENT_LABEL[c.segment];
+  return (
+    <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Typography.Text type="secondary">Khách hàng:</Typography.Text>
+      {label && <Tag color={label.color} style={{ marginInlineEnd: 0 }}>{label.label}</Tag>}
+      <Typography.Text>{c.kind === 'buyer'
+        ? `R${c.r} · F${c.f} · M${c.m} · ${c.orders} đơn, ${shortVnd(c.total_spend)}`
+        : c.rule_score !== null ? `Điểm quy tắc ${c.rule_score}/100 (${c.rule_tier ? RULE_TIER_LABEL[c.rule_tier] : ''})` : 'Chưa mua'}</Typography.Text>
+      <a style={{ marginInlineStart: 'auto' }} onClick={() => navigate(`/phan-khuc?khach=${id}`)}>Xem phân khúc</a>
+    </div>
   );
 }

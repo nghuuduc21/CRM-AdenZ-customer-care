@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { App, Button, Card, Col, Empty, Flex, Row, Select, Skeleton, Tag, Typography } from 'antd';
 import { MailOutlined, PhoneOutlined, ProfileOutlined } from '@ant-design/icons';
@@ -77,9 +77,12 @@ export function TodayPage() {
   useEffect(() => { if (role !== 'sale') get<Sale[]>('/api/lead-scoring/sales').then(setSales).catch(() => setSales([])); }, [role]);
   useEffect(() => { if (!picked && sales.length) setParams({ sale: String(sales.find((s) => s.open_leads > 20)?.id ?? sales[0]!.id) }, { replace: true }); }, [picked, sales, setParams]);
 
+  const latest = useRef(0);
   const load = useCallback(async () => {
     if (!picked) return;
-    setData(await get<Today>(`/api/lead-scoring/today?sale_id=${picked}`));
+    const ticket = ++latest.current;
+    const today = await get<Today>(`/api/lead-scoring/today?sale_id=${picked}`);
+    if (ticket === latest.current) setData(today);
   }, [picked]);
   useEffect(() => { setData(null); load().catch((e) => message.error((e as Error).message)); }, [load, message]);
 

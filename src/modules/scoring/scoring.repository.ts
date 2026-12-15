@@ -14,12 +14,13 @@ const OPEN = ['Chưa tiếp nhận', 'Đang xử lý'];
 const groupOf = (segment: string): ValueGroup | null =>
   (Object.keys(VALUE_GROUPS) as ValueGroup[]).find((g) => (VALUE_GROUPS[g] as readonly string[]).includes(segment)) ?? null;
 
-export interface CustomerFilter { group?: ValueGroup; demand?: boolean; segment?: string; query?: string; saleId: number | null; limit?: number }
+export interface CustomerFilter { id?: number; group?: ValueGroup; demand?: boolean; segment?: string; query?: string; saleId: number | null; limit?: number }
 
 export function createScoringRepository(pool: Pool) {
-  // A sale sees customers they own or have a lead for.
+  // A sale's customers: those assigned to them, plus anyone with a lead they are working on now
+  // (closed leads from years ago do not make a customer "theirs").
   const saleClause = (n: number) => `($${n}::text IS NULL OR c.sale_id::text=$${n}::text
-    OR EXISTS(SELECT 1 FROM leads ls WHERE ls.customer_id=c.customer_id AND ls.is_demo=c.is_demo AND ls.sale_id::text=$${n}::text))`;
+    OR EXISTS(SELECT 1 FROM leads ls WHERE ls.customer_id=c.customer_id AND ls.is_demo=c.is_demo AND ls.sale_id::text=$${n}::text AND ls.status_title=ANY($3::text[])))`;
 
   return {
     async matrix(demo: boolean, saleId: number | null) {
@@ -45,6 +46,7 @@ export function createScoringRepository(pool: Pool) {
     async customers(demo: boolean, f: CustomerFilter) {
       const where = [`c.is_demo=$1`, saleClause(2)], values: unknown[] = [demo, f.saleId, OPEN];
       const add = (sql: string, value: unknown) => { values.push(value); where.push(sql.replaceAll('?', `$${values.length}`)); };
+      if (f.id) add('c.customer_id=?', f.id);
       if (f.group) add('i.segment_code=ANY(?::text[])', [...VALUE_GROUPS[f.group]]);
       if (f.segment) add('i.segment_code=?', f.segment);
       if (f.demand !== undefined) where.push(`${f.demand ? '' : 'NOT '}EXISTS(SELECT 1 FROM leads l WHERE l.customer_id=c.customer_id AND l.is_demo=c.is_demo AND l.status_title=ANY($3::text[]))`);

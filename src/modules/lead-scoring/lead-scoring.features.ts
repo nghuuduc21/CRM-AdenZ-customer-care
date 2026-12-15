@@ -126,7 +126,7 @@ const budgetRatio = (f: LeadFacts) => {
   return price && f.budget_per_pax ? f.budget_per_pax / price : null;
 };
 const sourceFeature = (g: SourceGroup): FeatureDef => ({
-  key: `source_${g}`, label: `Nguồn: ${SOURCE_GROUP_LABEL[g]}`, binary: true, value: (f) => flag(group(f) === g),
+  key: `source_${g}`, label: `Nguồn khách: ${SOURCE_GROUP_LABEL[g]}`, binary: true, value: (f) => flag(group(f) === g),
 });
 
 export const FEATURES: FeatureDef[] = [
