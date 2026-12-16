@@ -1,6 +1,6 @@
 # Kết quả kiểm thử chấm điểm quy tắc và phân khúc RFM
 
-Chạy tự động lúc 15:29:12 16/12/2026 bằng `npm run test:bang` · 32/32 ca đạt.
+Chạy tự động lúc 15:48:28 16/12/2026 bằng `npm run test:bang` · 36/36 ca đạt.
 
 | Mã | Kịch bản | Kết quả kỳ vọng | Kết quả |
 | :-- | :-- | :-- | :-: |
@@ -36,3 +36,7 @@ Chạy tự động lúc 15:29:12 16/12/2026 bằng `npm run test:bang` · 32/32
 | TC30 | Khách không có email, đã từ chối nhận, hoặc chưa có sale | Bỏ qua bước tương ứng và đếm lý do, không gửi | Đạt |
 | TC31 | Điều kiện bắt đầu | Chỉ khách khớp mới vào luồng (mức Theo dõi thêm, phân khúc, lead mới trong N ngày) | Đạt |
 | TC32 | Kiểm tra luồng từ trình duyệt | Từ chối bước trùng mã, chờ 0 ngày, email trống, điều kiện thiếu; chấp nhận các luồng mẫu | Đạt |
+| TC33 | Chọn người nhận chiến dịch | Cùng loại điều kiện là "hoặc", khác loại là "và" | Đạt |
+| TC34 | Khách không nhận email | Loại khách không có email, đã từ chối, vừa nhận quảng cáo trong 7 ngày; đếm từng lý do | Đạt |
+| TC35 | Kiểm tra chiến dịch trước khi gửi duyệt | Cần tên, tiêu đề, nội dung và ít nhất một điều kiện; bỏ phân khúc không hợp lệ | Đạt |
+| TC36 | Mô phỏng lượt mở/bấm (dữ liệu mô phỏng) | Không đổi giữa các lần chạy; khách hay mở email có tỷ lệ mở cao hơn | Đạt |

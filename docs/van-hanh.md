@@ -11,6 +11,8 @@ cần người làm. Số liệu chứng minh cho báo cáo nằm trong file t�
 | Sale | **Khách tiềm năng** | Xem toàn bộ khách mình phụ trách, chuyển sang "Theo giai đoạn" để kéo thẻ khi khách đổi tình trạng (hủy thì chọn lý do). |
 | Sale | **Khách hàng** | Trước khi gọi khách cũ: xem khách thuộc phân khúc nào (VIP, Ngủ đông…) và đã đi tour gì. |
 | Marketing | **Nguồn khách** | Xem nguồn nào mang khách tốt; khách "Theo dõi thêm" được nuôi bằng email, ai mở hoặc bấm email thì giao lại cho sale. |
+| Marketing | **Chiến dịch** | Gửi một email cho một nhóm khách (phân khúc, mức khả năng mua, điểm đến quan tâm): xem ngay bao nhiêu khách nhận và bao nhiêu bị bỏ qua (không có email, đã từ chối, vừa nhận quảng cáo trong 7 ngày), xem trước email theo từng khách, gửi duyệt. Sau khi gửi: tỷ lệ mở, bấm link, số khách đặt tour trong 30 ngày. |
+| Quản lý | **Chiến dịch** | Duyệt hoặc trả lại (kèm lý do) chiến dịch marketing gửi lên. |
 | Marketing | **Chăm sóc tự động** | Dựng luồng bằng kéo thả (Chờ, Nếu, Gửi email, Việc cho sale, Giao cho sale), xem ngay bao nhiêu khách vào luồng và đi nhánh nào, rồi bấm "Chạy ngay". Việc cho sale hiện ở mục "Việc được giao" trên màn hình Hôm nay khi đến hạn; email chỉ được lên lịch, không gửi thật. |
 | Marketing | **Khách hàng** | Chọn nhóm khách theo phân khúc cho chiến dịch (ví dụ khách Cần giữ chân, khách Ngủ đông). |
 | Quản lý | **Tổng quan** | Doanh thu dự kiến, đơn chốt, cảnh báo cần chú ý, sale nào đang quá tải. |
@@ -42,6 +44,7 @@ CRM (Tourwell)  ──đọc──▶  AdenZ Care  ──▶  điểm quy tắc 
 | Tính lại khả năng mua khi có hoạt động mới | Tự động | Tự động |
 | Chấm điểm quy tắc và phân khúc toàn bộ khách | Bấm nút | Tự chạy mỗi đêm |
 | Học lại mô hình | Bấm nút | Mỗi tháng; chỉ thay mô hình mới khi kết quả kiểm tra không kém mô hình cũ |
+| Gửi chiến dịch | Ghi lại email đã gửi, lượt mở/bấm mô phỏng; không gửi thật | Gửi qua dịch vụ gửi thư; lượt mở/bấm đo thật |
 | Luồng chăm sóc tự động | Bấm "Chạy ngay", mỗi khách vào một lần | Luồng "Đang bật" tự chạy mỗi ngày cho khách mới khớp điều kiện; email gửi qua dịch vụ gửi thư của AdenZ Care |
 | Đồng bộ dữ liệu CRM | Dữ liệu mô phỏng | Đọc Tourwell định kỳ |
 | Xuất báo cáo | `npm run report` | Không cần |
@@ -55,6 +58,8 @@ CRM (Tourwell)  ──đọc──▶  AdenZ Care  ──▶  điểm quy tắc 
 | Giao khách cho sale | | ✓ | ✓ | ✓ |
 | Chấm điểm lại toàn bộ | | ✓ | ✓ | ✓ |
 | Dựng và chạy luồng chăm sóc tự động | | ✓ | | ✓ |
+| Soạn, gửi duyệt và gửi chiến dịch | | ✓ | | ✓ |
+| Duyệt hoặc trả lại chiến dịch | | | ✓ | ✓ |
 | Chỉ số vận hành | | | ✓ | ✓ |
 | Học lại mô hình, đổi trọng số điểm quy tắc | | | | ✓ |
 | Nhập và xóa dữ liệu CSV | | | | ✓ |

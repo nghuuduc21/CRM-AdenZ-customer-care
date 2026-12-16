@@ -4,7 +4,7 @@ import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Sel
 import type { MenuProps } from 'antd';
 import {
   ClusterOutlined, DashboardOutlined, DatabaseOutlined, DesktopOutlined, EyeOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
-  NotificationOutlined, PhoneOutlined, QuestionCircleOutlined, SearchOutlined, SettingOutlined, SunOutlined, TeamOutlined, ThunderboltOutlined,
+  NotificationOutlined, PhoneOutlined, QuestionCircleOutlined, SearchOutlined, SettingOutlined, SunOutlined, TeamOutlined, ThunderboltOutlined, SendOutlined,
 } from '@ant-design/icons';
 import { get } from '../api/client';
 import { HOME, useSession } from '../auth/session';
@@ -29,6 +29,7 @@ const I = {
   leads: { to: '/khach-tiem-nang', icon: <TeamOutlined />, label: 'Khách tiềm năng', also: ['/pipeline-lead'] },
   customers: { to: '/phan-khuc', icon: <ClusterOutlined />, label: 'Khách hàng' },
   sources: { to: '/marketing', icon: <NotificationOutlined />, label: 'Nguồn khách' },
+  campaigns: { to: '/chien-dich', icon: <SendOutlined />, label: 'Chiến dịch' },
   automations: { to: '/tu-dong', icon: <ThunderboltOutlined />, label: 'Chăm sóc tự động' },
   kpi: { to: '/chi-so', icon: <LineChartOutlined />, label: 'Chỉ số vận hành' },
   data: { to: '/du-lieu', icon: <DatabaseOutlined />, label: 'Dữ liệu' },
@@ -38,9 +39,9 @@ const I = {
 /** Each role sees only the screens of its own daily work. */
 const NAV: Record<Role, Section[]> = {
   sale: [{ items: [I.today, I.leads, I.customers] }],
-  marketing: [{ items: [I.sources, I.automations, I.customers, I.leads] }],
-  boss: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }],
-  admin: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources, I.automations] }, { group: 'Quản trị', items: [I.data, I.model] }],
+  marketing: [{ items: [I.sources, I.campaigns, I.automations, I.customers, I.leads] }],
+  boss: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources, I.campaigns] }],
+  admin: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources, I.campaigns, I.automations] }, { group: 'Quản trị', items: [I.data, I.model] }],
 };
 
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'Sáng', dark: 'Tối', system: 'Theo máy' };

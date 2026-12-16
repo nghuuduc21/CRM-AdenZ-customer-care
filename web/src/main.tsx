@@ -18,6 +18,8 @@ import { SegmentsPage } from './pages/segments/Segments';
 import { KpiPage } from './pages/kpi/Kpi';
 import { DataPage } from './pages/data/DataPage';
 import { AutomationsPage } from './pages/automations/AutomationsPage';
+import { CampaignsPage } from './pages/campaigns/CampaignsPage';
+import { CampaignEditor } from './pages/campaigns/CampaignEditor';
 import { AutomationBuilder } from './pages/automations/AutomationBuilder';
 
 function Routed() {
@@ -37,6 +39,8 @@ function Routed() {
         <Route path="phan-khuc" element={<SegmentsPage />} />
         <Route path="chi-so" element={<KpiPage />} />
         <Route path="du-lieu" element={<DataPage />} />
+        <Route path="chien-dich" element={<CampaignsPage />} />
+        <Route path="chien-dich/:id" element={<CampaignEditor />} />
         <Route path="tu-dong" element={<AutomationsPage />} />
         <Route path="tu-dong/:id" element={<AutomationBuilder />} />
         {/* Earlier addresses */}

@@ -229,3 +229,11 @@ html[data-theme='dark'] {
 .care-login-features { list-style: none; padding: 0; margin: 24px 0 8px; display: grid; gap: 12px; }
 .care-login-features li { display: flex; align-items: center; gap: 12px; font-size: 15px; opacity: .95; }
 .care-login-features span { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, .14); font-size: 16px; }
+
+/* Email preview */
+.care-mail { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.care-mail-head { padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 13px; display: grid; gap: 2px; }
+.care-mail-head span { display: inline-block; width: 36px; color: var(--faint); }
+.care-mail-subject { font-size: 16px; font-weight: 600; margin-top: 6px; color: var(--text); }
+.care-mail-body { padding: 20px; font-size: 14px; line-height: 1.65; min-height: 220px; }
+.care-mail-foot { padding: 10px 16px; border-top: 1px solid var(--row-line); font-size: 12px; color: var(--faint); text-align: center; }

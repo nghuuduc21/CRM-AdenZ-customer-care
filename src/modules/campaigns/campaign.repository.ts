@@ -1,90 +1,120 @@
+// Campaign storage, audience, sending (demo: recorded, never delivered) and results.
 import type { Pool } from 'pg';
+import { OPEN_LEAD_TITLES } from '../lead-scoring/lead-scoring.constants.js';
+import { REST_DAYS, render, simulateEngagement, splitAudience, type Audience, type CampaignInput, type Recipient } from './campaign.audience.js';
 
-type Audience = { segments?: string[]; visited?: string[]; nextDestination?: string[]; propensity?: string[]; services?: string[]; notServices?: string[]; tiers?: string[]; leadSources?: string[]; partners?: boolean; subGroups?: string[]; manualRecipients?: boolean; selectedCustomerIds?: number[] };
+/** Every customer with what an audience can filter on and why they might be left out. */
+const RECIPIENTS = `
+  SELECT c.customer_id::int AS id,c.name,COALESCE(lo.sale_name,c.sale_name) AS sale_name,i.segment_code AS segment,s.tier AS lead_tier,
+    COALESCE(lo.destination,i.suggested_destination) AS destination,
+    (COALESCE(btrim(c.email_primary),'')<>'') AS has_email,
+    EXISTS(SELECT 1 FROM care_opt_outs o WHERE o.customer_id=c.customer_id AND o.channel='email') AS opted_out,
+    EXISTS(SELECT 1 FROM messages m WHERE m.customer_id=c.customer_id AND m.marketing AND m.status='sent'
+      AND m.sent_at>$3::timestamptz-make_interval(days=>${REST_DAYS}) AND m.sent_at<=$3::timestamptz) AS recent_marketing
+  FROM customers c
+  LEFT JOIN LATERAL (SELECT l.destination,l.sale_name,l.id FROM leads l WHERE l.customer_id=c.customer_id AND l.is_demo=$1 AND l.status_title=ANY($2::text[])
+    ORDER BY l.created_at DESC LIMIT 1) lo ON true
+  LEFT JOIN lead_scores s ON s.lead_id=lo.id
+  LEFT JOIN customer_insights i ON i.customer_id=c.customer_id AND i.is_demo=c.is_demo
+  WHERE c.is_demo=$1`;
+
+/** Results: delivered, opened, clicked, and recipients who booked within 30 days of the send. */
+const RESULTS = `
+  LEFT JOIN LATERAL (SELECT count(*)::int AS sent,count(m.opened_at)::int AS opened,count(m.clicked_at)::int AS clicked
+    FROM messages m WHERE m.campaign_id=c.id AND m.status='sent') r ON true
+  LEFT JOIN LATERAL (SELECT count(DISTINCT o.customer_id)::int AS buyers,COALESCE(sum(o.total_amount),0)::float AS revenue
+    FROM orders o WHERE c.sent_at IS NOT NULL AND o.is_demo=c.is_demo AND o.status_code<>2
+      AND o.order_at>c.sent_at AND o.order_at<=c.sent_at+interval '30 days'
+      AND o.customer_id IN (SELECT m.customer_id FROM messages m WHERE m.campaign_id=c.id AND m.status='sent')) b ON true`;
+const COLUMNS = `c.id::int,c.name,c.goal,c.status,c.audience,c.subject,c.body,c.created_by,c.created_at,c.updated_at,c.submitted_by,c.submitted_at,
+  c.approved_by,c.approved_at,c.review_note,c.sent_by,c.sent_at,c.recipients,c.excluded,
+  r.sent,r.opened,r.clicked,b.buyers,b.revenue`;
+
+export type Status = 'draft' | 'pending' | 'approved' | 'sent' | 'cancelled';
 
 export function createCampaignRepository(pool: Pool) {
-  const audienceWhere = (audience: Audience, includeNoEmail = false) => {
-    const clauses: string[] = [], values: unknown[] = [];
-    const add = (sql: string, value: unknown) => { values.push(value); clauses.push(sql.replace('?', `$${values.length}`)); };
-    if (audience.segments?.length) {
-      const mapped = audience.segments.map((segment) => segment === 'new' ? 'new_buyer' : ['hot','warm','cold'].includes(segment) ? `prospect_${segment}` : segment);
-      values.push(mapped, audience.segments); clauses.push(`(i.segment_code=ANY($${values.length-1}::text[]) OR cs.segment=ANY($${values.length}::text[]))`);
-    }
-    if (audience.visited?.length) add(`EXISTS(SELECT 1 FROM jsonb_array_elements_text(COALESCE(cs.visited,'[]'::jsonb)) AS visited(destination) WHERE destination=ANY(?::text[]))`, audience.visited);
-    if (audience.nextDestination?.length) { values.push(audience.nextDestination); const n=values.length; clauses.push(`(i.suggested_destination=ANY($${n}::text[]) OR cs.next_destination=ANY($${n}::text[]))`); }
-    if (audience.propensity?.length) {
-      values.push(audience.propensity, audience.propensity); clauses.push(`(i.predicted_purchase=ANY($${values.length-1}::text[]) OR cs.propensity=ANY($${values.length}::text[]))`);
-    }
-    if (audience.tiers?.length) add(`COALESCE(c.member_tier,c.tier)=ANY(?::text[])`, audience.tiers);
-    if (audience.partners) clauses.push(`(c.is_b2b OR c.sub_group ILIKE '%đại lý%' OR c.sub_group ILIKE '%doanh nghiệp%' OR c.sub_group ILIKE '%cơ quan%')`);
-    if (audience.subGroups?.length) add(`c.sub_group=ANY(?::text[])`, audience.subGroups);
-    if (audience.manualRecipients) {
-      const selected=(audience.selectedCustomerIds||[]).map(Number).filter((id)=>Number.isSafeInteger(id)&&id>0);
-      if(!selected.length) clauses.push('FALSE');
-      else add(`c.customer_id=ANY(?::bigint[])`,selected);
-    }
-    if (audience.leadSources?.length) add(`EXISTS(SELECT 1 FROM leads l WHERE l.customer_id=c.customer_id AND l.source_name=ANY(?::text[]))`, audience.leadSources);
-    if (audience.services?.length) add(`EXISTS(SELECT 1 FROM order_services os JOIN orders o ON o.id=os.order_id WHERE o.customer_id=c.customer_id AND os.service_type=ANY(?::text[]))`, audience.services);
-    if (audience.notServices?.length) add(`NOT EXISTS(SELECT 1 FROM order_services os JOIN orders o ON o.id=os.order_id WHERE o.customer_id=c.customer_id AND os.service_type=ANY(?::text[]))`, audience.notServices);
-    clauses.push(`c.is_demo=true`);
-    if (!includeNoEmail) clauses.push(`c.email_primary IS NOT NULL AND btrim(c.email_primary)<>''`);
-    return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', values };
-  };
-  const recipients = async (audience: Audience, options: { includeNoEmail?: boolean } = {}) => {
-    const filter = audienceWhere(audience, options.includeNoEmail === true);
-    const query = await pool.query(`SELECT c.customer_id AS id,c.name,c.email_primary AS email,c.sale_name,
-      COALESCE(i.segment_code,cs.segment) AS segment,COALESCE(i.suggested_destination,cs.next_destination) AS next_destination,
-      COALESCE(i.predicted_purchase,cs.propensity) AS propensity,COALESCE(i.score_reasons,cs.reasons,'[]'::jsonb) AS reasons,
-      EXISTS(SELECT 1 FROM care_opt_outs x WHERE x.customer_id=c.customer_id AND x.channel='email') OR
-        EXISTS(SELECT 1 FROM customer_contact_preferences x WHERE x.customer_id=c.customer_id AND x.email_marketing_allowed=false) AS opted_out,
-      EXISTS(SELECT 1 FROM messages m WHERE m.customer_id=c.customer_id AND m.marketing AND m.created_at>now()-interval '7 days') AS recent_marketing
-      FROM customers c LEFT JOIN customer_insights i ON i.customer_id=c.customer_id AND i.is_demo=c.is_demo
-        LEFT JOIN care_scores cs ON cs.customer_id=c.customer_id
-      ${filter.where} ORDER BY c.name LIMIT 5000`, filter.values);
-    return query.rows;
-  };
-  const report = async (id: number) => {
-    const result = await pool.query(`SELECT count(*) FILTER(WHERE status='sent')::int AS sent,
-      count(*) FILTER(WHERE status='queued')::int AS queued,count(*) FILTER(WHERE status='failed')::int AS failed,
-      count(*) FILTER(WHERE status='skipped')::int AS skipped,count(*) FILTER(WHERE opened_at IS NOT NULL)::int AS opened,
-      count(*) FILTER(WHERE clicked_at IS NOT NULL)::int AS clicked,0::int AS unsubscribed,0::int AS buyers,0::numeric AS revenue
-      FROM messages WHERE campaign_id=$1`, [id]);
-    return result.rows[0];
-  };
+  const recipients = async (demo: boolean, at = new Date()): Promise<Recipient[]> =>
+    (await pool.query(RECIPIENTS, [demo, OPEN_LEAD_TITLES, at.toISOString()])).rows;
+  /** Moves a campaign between states only from the expected one; false when it was somewhere else. */
+  const move = async (demo: boolean, id: number, from: Status[], set: string, values: unknown[] = []) =>
+    (await pool.query(`UPDATE campaigns SET ${set},updated_at=now() WHERE id=$1 AND is_demo=$2 AND status=ANY($3::text[])`, [id, demo, from, ...values])).rowCount === 1;
+
   return {
-    async list() {
-      const result = await pool.query('SELECT id,name,goal,status,created_by,created_at,approved_by,approved_at,sent_at,scheduled_at FROM campaigns WHERE is_demo=true ORDER BY id DESC LIMIT 500');
-      return Promise.all(result.rows.map(async (campaign) => ({ ...campaign, report: await report(Number(campaign.id)) })));
-    },
-    async get(id: number) {
-      const result = await pool.query('SELECT * FROM campaigns WHERE id=$1 AND is_demo=true', [id]);
-      if (!result.rows[0]) return null;
-      const campaign = result.rows[0], audience = await recipients(campaign.audience || {});
-      const excluded = audience.filter((row) => row.opted_out || row.recent_marketing).map((row) => ({ name: row.name, reason: row.opted_out ? 'Đã từ chối nhận email' : 'Đã nhận tin quảng cáo trong 7 ngày qua' }));
-      return { campaign, audience: { count: audience.length-excluded.length, excluded }, report: await report(id) };
-    },
     recipients,
-    async save(input: any, actor: string, id?: number) {
-      const name = String(input.name || '').trim().slice(0, 150), subject = String(input.subject || '').trim().slice(0, 300), body = String(input.body || '').slice(0, 20000);
-      if (!name || !subject || !body) throw new Error('Tên chiến dịch, tiêu đề và nội dung là bắt buộc.');
-      const audience = input.audience && typeof input.audience === 'object' ? input.audience : {};
-      const validDate = input.scheduledAt ? new Date(input.scheduledAt) : null;
-      if (validDate && !Number.isFinite(validDate.getTime())) throw new Error('Thời gian hẹn gửi không hợp lệ.');
-      if (id) {
-        const existing = await pool.query('SELECT status FROM campaigns WHERE id=$1 AND is_demo=true', [id]);
-        if (!existing.rows[0]) throw new Error('Không tìm thấy chiến dịch.');
-        if (!['draft','approved'].includes(existing.rows[0].status)) throw new Error('Chiến dịch đã bắt đầu hoặc đã dừng, không thể sửa.');
-        await pool.query(`UPDATE campaigns SET name=$2,goal=$3,audience=$4::jsonb,subject=$5,body=$6,product_ids=$7::jsonb,service_ids=$8::jsonb,
-          recommend=$9,scheduled_at=$10,status='draft',approved_by=NULL,approved_at=NULL WHERE id=$1`,
-        [id,name,String(input.goal||'').slice(0,1000),JSON.stringify(audience),subject,body,JSON.stringify(numbers(input.productIds)),JSON.stringify(strings(input.serviceIds)),input.recommend===true,validDate]);
-        return id;
-      }
-      const result = await pool.query(`INSERT INTO campaigns(name,goal,audience,channel,subject,body,product_ids,service_ids,recommend,status,created_by,scheduled_at,is_demo)
-        VALUES($1,$2,$3::jsonb,'email',$4,$5,$6::jsonb,$7::jsonb,$8,'draft',$9,$10,true) RETURNING id`,
-      [name,String(input.goal||'').slice(0,1000),JSON.stringify(audience),subject,body,JSON.stringify(numbers(input.productIds)),JSON.stringify(strings(input.serviceIds)),input.recommend===true,actor,validDate]);
-      return Number(result.rows[0].id);
+    async audience(demo: boolean, a: Audience) {
+      const split = splitAudience(a, await recipients(demo));
+      return { ...split, eligible: split.eligible.length, sample: split.eligible.slice(0, 5).map(({ name, segment, lead_tier, destination, sale_name }) => ({ name, segment, lead_tier, destination, sale_name })) };
+    },
+    async destinations(demo: boolean) {
+      return (await pool.query<{ destination: string }>(`SELECT destination FROM leads WHERE is_demo=$1 AND COALESCE(destination,'')<>''
+        GROUP BY destination ORDER BY count(*) DESC LIMIT 40`, [demo])).rows.map((r) => r.destination);
+    },
+    async list(demo: boolean) {
+      return (await pool.query(`SELECT ${COLUMNS} FROM campaigns c ${RESULTS} WHERE c.is_demo=$1 ORDER BY c.updated_at DESC, c.id DESC LIMIT 300`, [demo])).rows;
+    },
+    async get(demo: boolean, id: number) {
+      return (await pool.query(`SELECT ${COLUMNS} FROM campaigns c ${RESULTS} WHERE c.id=$1 AND c.is_demo=$2`, [id, demo])).rows[0] ?? null;
+    },
+    async create(demo: boolean, c: CampaignInput, actor: string) {
+      return Number((await pool.query<{ id: string }>(`INSERT INTO campaigns(name,goal,audience,channel,subject,body,status,created_by,is_demo)
+        VALUES($1,$2,$3::jsonb,'email',$4,$5,'draft',$6,$7) RETURNING id`, [c.name, c.goal, JSON.stringify(c.audience), c.subject, c.body, actor, demo])).rows[0]!.id);
+    },
+    /** Editing a campaign waiting for approval sends it back to draft. */
+    update: (demo: boolean, id: number, c: CampaignInput) =>
+      move(demo, id, ['draft', 'pending'], `name=$4,goal=$5,audience=$6::jsonb,subject=$7,body=$8,status='draft',submitted_by=NULL,submitted_at=NULL`,
+        [c.name, c.goal, JSON.stringify(c.audience), c.subject, c.body]),
+    submit: (demo: boolean, id: number, actor: string) => move(demo, id, ['draft'], `status='pending',submitted_by=$4,submitted_at=now(),review_note=NULL`, [actor]),
+    approve: (demo: boolean, id: number, actor: string) => move(demo, id, ['pending'], `status='approved',approved_by=$4,approved_at=now()`, [actor]),
+    reject: (demo: boolean, id: number, note: string) => move(demo, id, ['pending'], `status='draft',review_note=$4,submitted_by=NULL,submitted_at=NULL`, [note]),
+    cancel: (demo: boolean, id: number) => move(demo, id, ['approved'], `status='cancelled'`),
+    async remove(demo: boolean, id: number) {
+      return (await pool.query(`DELETE FROM campaigns c WHERE c.id=$1 AND c.is_demo=$2 AND c.status IN ('draft','pending','cancelled')
+        AND NOT EXISTS(SELECT 1 FROM messages m WHERE m.campaign_id=c.id)`, [id, demo])).rowCount === 1;
+    },
+    async duplicate(demo: boolean, id: number, actor: string) {
+      const r = await pool.query<{ id: string }>(`INSERT INTO campaigns(name,goal,audience,channel,subject,body,status,created_by,is_demo)
+        SELECT name||' (bản sao)',goal,audience,channel,subject,body,'draft',$3,is_demo FROM campaigns WHERE id=$1 AND is_demo=$2 RETURNING id`, [id, demo, actor]);
+      return r.rowCount ? Number(r.rows[0]!.id) : null;
+    },
+
+    /**
+     * Sends an approved campaign. Demo data only: each email is recorded as sent with a simulated
+     * open/click; nothing leaves the server. `at` lets the demo seed place a campaign in the past.
+     */
+    async send(demo: boolean, id: number, actor: string, at = new Date()) {
+      if (!demo) throw new Error('Chưa cấu hình dịch vụ gửi email: chiến dịch dữ liệu thật không được gửi.');
+      const db = await pool.connect();
+      try {
+        await db.query('BEGIN');
+        const found = await db.query('SELECT status,audience,subject,body FROM campaigns WHERE id=$1 AND is_demo=$2 FOR UPDATE', [id, demo]);
+        const c = found.rows[0];
+        if (!c) { await db.query('ROLLBACK'); return { error: 'Không tìm thấy chiến dịch.', status: 404 }; }
+        if (c.status !== 'approved') { await db.query('ROLLBACK'); return { error: 'Chiến dịch cần được duyệt trước khi gửi.', status: 409 }; }
+        const split = splitAudience(c.audience as Audience, (await db.query(RECIPIENTS, [demo, OPEN_LEAD_TITLES, at.toISOString()])).rows);
+        if (!split.eligible.length) { await db.query('ROLLBACK'); return { error: 'Không còn khách nào đủ điều kiện nhận email.', status: 409 }; }
+        const ids = split.eligible.map((r) => r.id);
+        const history = new Map((await db.query(`SELECT customer_id::int AS id,count(*)::int AS sent,count(opened_at)::int AS opened,count(clicked_at)::int AS clicked
+          FROM messages WHERE is_demo=$1 AND marketing AND status='sent' AND sent_at<$3 AND customer_id=ANY($2::bigint[]) GROUP BY 1`, [demo, ids, at])).rows.map((r) => [r.id, r]));
+        const cols = { cid: [] as number[], subject: [] as string[], body: [] as string[], opened: [] as (string | null)[], clicked: [] as (string | null)[] };
+        for (const r of split.eligible) {
+          const e = simulateEngagement(id, r.id, history.get(r.id) ?? { sent: 0, opened: 0, clicked: 0 });
+          const openAt = new Date(at.getTime() + e.minutes * 60_000);
+          cols.cid.push(r.id); cols.subject.push(render(c.subject, r)); cols.body.push(render(c.body, r));
+          cols.opened.push(e.opened ? openAt.toISOString() : null);
+          cols.clicked.push(e.clicked ? new Date(openAt.getTime() + 3 * 60_000).toISOString() : null);
+        }
+        await db.query(`INSERT INTO messages(campaign_id,customer_id,journey,subject,text_body,marketing,status,created_at,sent_at,opened_at,clicked_at,channel,is_demo)
+          SELECT $1,x.cid,'campaign',x.subject,x.body,true,'sent',$2,$2,x.opened,x.clicked,'email',$3
+          FROM unnest($4::bigint[],$5::text[],$6::text[],$7::timestamptz[],$8::timestamptz[]) AS x(cid,subject,body,opened,clicked)`,
+        [id, at, demo, cols.cid, cols.subject, cols.body, cols.opened, cols.clicked]);
+        await db.query(`UPDATE campaigns SET status='sent',sent_at=$2,sent_by=$3,recipients=$4,excluded=$5::jsonb,updated_at=now() WHERE id=$1`,
+          [id, at, actor, ids.length, JSON.stringify(split.excluded)]);
+        await db.query('COMMIT');
+        return { sent: ids.length, excluded: split.excluded };
+      } catch (error) {
+        await db.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally { db.release(); }
     },
   };
 }
-function numbers(value: unknown) { return Array.isArray(value) ? value.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0) : []; }
-function strings(value: unknown) { return Array.isArray(value) ? value.map(String).filter(Boolean).slice(0,100) : []; }
