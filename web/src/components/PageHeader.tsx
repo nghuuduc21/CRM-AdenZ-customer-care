@@ -1,17 +1,21 @@
 import type { ReactNode } from 'react';
-import { Flex, Typography } from 'antd';
 
-export function PageHeader({ title, description, extra, back }: { title: ReactNode; description?: ReactNode; extra?: ReactNode; back?: ReactNode }) {
+/** Page opener: icon tile, large title, one line of description, actions on the right. */
+export function PageHeader({ title, description, extra, back, icon, kicker }: {
+  title: ReactNode; description?: ReactNode; extra?: ReactNode; back?: ReactNode; icon?: ReactNode; kicker?: ReactNode;
+}) {
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div className="care-page-head">
       {back}
-      <Flex wrap gap={16} justify="space-between" align="center">
-        <div style={{ minWidth: 0 }}>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: -0.2 }}>{title}</Typography.Title>
-          {description && <Typography.Text type="secondary" style={{ display: 'block', marginTop: 4 }}>{description}</Typography.Text>}
+      <div className="care-page-head-row">
+        {icon && <span className="care-page-icon">{icon}</span>}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {kicker && <div className="care-page-kicker">{kicker}</div>}
+          <h1 className="care-page-title">{title}</h1>
+          {description && <div className="care-page-desc">{description}</div>}
         </div>
-        {extra}
-      </Flex>
+        {extra && <div className="care-page-extra">{extra}</div>}
+      </div>
     </div>
   );
 }

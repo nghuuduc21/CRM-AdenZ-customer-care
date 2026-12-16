@@ -1,9 +1,8 @@
 import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Card, Flex, Popconfirm, Skeleton, Table, Tag, Typography, Upload } from 'antd';
-import { CheckCircleFilled, DeleteOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Card, Col, Flex, Popconfirm, Row, Skeleton, Table, Tag, Tooltip, Typography, Upload } from 'antd';
+import { BlockOutlined, CheckCircleFilled, CloudUploadOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined, DownloadOutlined, FileTextOutlined, FolderOpenOutlined, HistoryOutlined, UserOutlined, WarningOutlined } from '@ant-design/icons';
 import { del, get, post } from '../../api/client';
-import { PageHeader } from '../../components/PageHeader';
 import { PageIntro } from '../../components/PageIntro';
 import { useSession } from '../../auth/session';
 
@@ -15,7 +14,24 @@ interface CheckResult {
 }
 interface Batch { id: number; file_name: string; created_by: string; created_at: string; rows_total: number; rows_imported: number; rows_rejected: number; leads_now: number }
 
-const LEVEL: Record<Check['level'], { label: string; color: string }> = { high: { label: 'Cao', color: 'red' }, medium: { label: 'Vừa', color: 'orange' }, low: { label: 'Thấp', color: 'default' } };
+const LEVEL: Record<Check['level'], { label: string; tone: string }> = { high: { label: 'Cao', tone: 'red' }, medium: { label: 'Trung bình', tone: 'amber' }, low: { label: 'Thấp', tone: 'green' } };
+/** Icon for a check, from its wording. */
+const checkIcon = (c: Check) => {
+  const t = `${c.label} ${c.area}`.toLocaleLowerCase('vi');
+  if (t.includes('liên hệ') || t.includes('điện thoại') || t.includes('email')) return <UserOutlined />;
+  if (t.includes('trùng')) return <CopyOutlined />;
+  if (t.includes('định dạng') || t.includes('sai') || t.includes('ngày')) return <WarningOutlined />;
+  return <BlockOutlined />;
+};
+function CardHead({ icon, title, sub, extra }: { icon: React.ReactNode; title: string; sub: string; extra?: React.ReactNode }) {
+  return (
+    <div className="care-card-intro" style={{ alignItems: 'flex-start' }}>
+      <span className="care-chip green lg">{icon}</span>
+      <div style={{ flex: 1, minWidth: 0 }}><div className="care-card-title" style={{ fontSize: 24 }}>{title}</div><Typography.Text type="secondary">{sub}</Typography.Text></div>
+      {extra}
+    </div>
+  );
+}
 const ORDER = { high: 0, medium: 1, low: 2 };
 const nf = new Intl.NumberFormat('vi-VN');
 const share = (c: Check) => (c.total ? c.count / c.total : 0);
@@ -25,14 +41,13 @@ function QualityCard({ data }: { data: Quality }) {
   const issues = data.checks.filter((c) => c.count > 0).sort((a, b) => ORDER[a.level] - ORDER[b.level] || share(b) - share(a));
   const passed = data.checks.filter((c) => c.count === 0);
   return (
-    <Card title="Chất lượng dữ liệu" style={{ marginBottom: 16 }}
-      extra={data.latest_lead && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Lead mới nhất: {new Date(data.latest_lead).toLocaleDateString('vi-VN')}</Typography.Text>}>
+    <Card style={{ height: '100%' }}>
+      <CardHead icon={<DatabaseOutlined />} title="Chất lượng dữ liệu" sub={`Các vấn đề dữ liệu ảnh hưởng tới phân tích và dự đoán${data.latest_lead ? ` · lead mới nhất ${new Date(data.latest_lead).toLocaleDateString('vi-VN')}` : ''}.`} />
       {issues.length ? (
-        <Table<Check> rowKey="key" size="middle" pagination={false} dataSource={issues} scroll={{ x: 760 }} columns={[
-          { title: 'Vấn đề', key: 'label', render: (_, c) => <div><div style={{ fontWeight: 600 }}>{c.label}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.area}</Typography.Text></div> },
-          { title: 'Mức', key: 'level', width: 80, render: (_, c) => <Tag color={LEVEL[c.level].color}>{LEVEL[c.level].label}</Tag> },
-          { title: 'Số bản ghi', key: 'n', width: 150, align: 'right', render: (_, c) => <span><b>{nf.format(c.count)}</b> <Typography.Text type="secondary">/ {nf.format(c.total)} · {pctText(share(c))}</Typography.Text></span> },
-          { title: 'Ảnh hưởng', dataIndex: 'affects', render: (v: string) => <Typography.Text style={{ fontSize: 13 }}>{v}</Typography.Text> },
+        <Table<Check> rowKey="key" size="middle" pagination={false} dataSource={issues} scroll={{ x: 480 }} columns={[
+          { title: 'Vấn đề', key: 'label', render: (_, c) => <Flex gap={12} align="flex-start"><span style={{ fontSize: 20, color: 'var(--muted)', marginTop: 2 }}>{checkIcon(c)}</span><div><div style={{ fontWeight: 600 }}>{c.label}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.area} · {c.affects}</Typography.Text></div></Flex> },
+          { title: 'Mức', key: 'level', width: 110, align: 'center', render: (_, c) => <span className={`care-pill sm ${LEVEL[c.level].tone}`}>{LEVEL[c.level].label}</span> },
+          { title: 'Số bản ghi', key: 'n', width: 130, align: 'center', render: (_, c) => <Tooltip title={`${nf.format(c.count)} / ${nf.format(c.total)} bản ghi · ${pctText(share(c))}`}><span><b className="num" style={{ fontSize: 16 }}>{nf.format(c.count)}</b><div style={{ fontSize: 12, color: 'var(--muted)' }}>{pctText(share(c))}</div></span></Tooltip> },
         ]} />
       ) : <EmptyState art="done" title="Không phát hiện vấn đề" />}
       {passed.length > 0 && (
@@ -73,14 +88,19 @@ function ImportCard({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Card title="Nhập dữ liệu ẩn danh (CSV)" style={{ marginBottom: 16 }}
-      extra={<Button icon={<DownloadOutlined />} href="/api/data/import/template">File mẫu</Button>}>
+    <Card style={{ height: '100%' }}>
+      <CardHead icon={<CloudUploadOutlined />} title="Nhập dữ liệu ẩn danh (CSV)" sub="Tải lên tệp đã ẩn danh để kiểm tra trước, rồi nhập vào hệ thống." />
       {!result ? (
-        <Upload.Dragger accept=".csv,text/csv" showUploadList={false} beforeUpload={read} disabled={busy}>
-          <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-          <p className="ant-upload-text">Kéo file CSV vào đây hoặc bấm để chọn</p>
-          <p className="ant-upload-hint">Không chứa họ tên, số điện thoại, email: chỉ ghi có/không</p>
-        </Upload.Dragger>
+        <>
+          <Upload.Dragger className="care-dropzone" accept=".csv,text/csv" showUploadList={false} beforeUpload={read} disabled={busy}>
+            <div className="care-csv-icon" aria-hidden><FileTextOutlined /><span>CSV</span></div>
+            <p style={{ fontSize: 18, fontWeight: 700, margin: '10px 0 2px' }}>{busy ? 'Đang kiểm tra…' : 'Kéo và thả tệp CSV vào đây'}</p>
+            <p style={{ color: 'var(--muted)', margin: 0 }}>hoặc chọn tệp từ thiết bị của bạn</p>
+            <p style={{ color: 'var(--muted)', fontStyle: 'italic', fontSize: 13, margin: '4px 0 12px' }}>CSV UTF-8 · không chứa họ tên, số điện thoại, email: chỉ ghi có/không</p>
+            <Button icon={<FolderOpenOutlined />} loading={busy}>Chọn tệp</Button>
+          </Upload.Dragger>
+          <Flex justify="center" style={{ marginTop: 12 }}><Button type="link" icon={<DownloadOutlined />} href="/api/data/import/template">Tải file mẫu</Button></Flex>
+        </>
       ) : (
         <Flex vertical gap={12}>
           <Typography.Text strong>{file?.name}</Typography.Text>
@@ -133,17 +153,19 @@ export function DataPage() {
 
   return (
     <>
-      <PageHeader title="Dữ liệu" />
       <PageIntro>
         Hệ thống chấm điểm chỉ tốt bằng dữ liệu CRM. Bảng chất lượng chỉ ra chỗ thiếu, sai và ảnh hưởng tới con số nào.
         File nhập phải ẩn danh: không có họ tên, số điện thoại, email; chỉ ghi khách có hay không có số điện thoại, email.
       </PageIntro>
-      {quality ? <QualityCard data={quality} /> : <Card style={{ marginBottom: 16 }}><Skeleton active /></Card>}
-      {isAdmin && <ImportCard onDone={load} />}
-      {isAdmin && batches && batches.length > 0 && (
-        <Card title="Các đợt đã nhập">
-          <Table<Batch> rowKey="id" size="middle" pagination={false} dataSource={batches} scroll={{ x: 680 }} columns={[
-            { title: 'File', dataIndex: 'file_name', render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Col xs={24} xl={isAdmin ? 14 : 24}>{quality ? <QualityCard data={quality} /> : <Card><Skeleton active /></Card>}</Col>
+        {isAdmin && <Col xs={24} xl={10}><ImportCard onDone={load} /></Col>}
+      </Row>
+      {isAdmin && batches && (
+        <Card>
+          <CardHead icon={<HistoryOutlined />} title="Các đợt đã nhập" sub="Lịch sử các tệp đã kiểm tra và nhập vào hệ thống. Xóa một đợt để gỡ toàn bộ dữ liệu của đợt đó." />
+          <Table<Batch> rowKey="id" size="middle" pagination={false} dataSource={batches} scroll={{ x: 680 }} locale={{ emptyText: <EmptyState compact title="Chưa nhập đợt nào" /> }} columns={[
+            { title: 'Tệp dữ liệu', dataIndex: 'file_name', render: (v: string) => <Flex gap={12} align="center"><span className="care-csv-icon sm" aria-hidden><FileTextOutlined /><span>CSV</span></span><Typography.Text strong>{v}</Typography.Text></Flex> },
             { title: 'Lúc nhập', key: 'at', render: (_, b) => <span>{new Date(b.created_at).toLocaleString('vi-VN')} <Typography.Text type="secondary">· {b.created_by}</Typography.Text></span> },
             { title: 'Đã nhập', key: 'n', align: 'right', render: (_, b) => `${nf.format(b.rows_imported)}/${nf.format(b.rows_total)} dòng` },
             { title: 'Lead còn lại', dataIndex: 'leads_now', align: 'right', render: (v: number) => nf.format(v) },

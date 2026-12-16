@@ -144,7 +144,7 @@ export function CampaignEditor() {
       <Row gutter={[20, 20]}>
         <Col xs={24} xl={13}>
           <Flex vertical gap={20}>
-            <Card title="Người nhận">
+            <Card title={<span className="care-card-title">Người nhận</span>}>
               <Form layout="vertical" disabled={!editable}>
                 <Form.Item label="Phân khúc">
                   <Select mode="multiple" allowClear placeholder="Tất cả phân khúc" value={c.audience.segments ?? []} onChange={(v) => setAudience({ segments: v })}
@@ -170,7 +170,7 @@ export function CampaignEditor() {
               )}
             </Card>
 
-            <Card title="Nội dung">
+            <Card title={<span className="care-card-title">Nội dung</span>}>
               <Form layout="vertical" disabled={!editable}>
                 <Form.Item label="Mục tiêu">
                   <Input value={c.goal ?? ''} maxLength={500} onChange={(e) => set({ goal: e.target.value })} />
@@ -193,7 +193,7 @@ export function CampaignEditor() {
         </Col>
 
         <Col xs={24} xl={11}>
-          <Card title="Xem trước email" style={{ position: 'sticky', top: 84 }}
+          <Card title={<span className="care-card-title">Xem trước email</span>} style={{ position: 'sticky', top: 84 }}
             extra={people.length > 1 && <Select size="small" style={{ width: 180 }} value={sample} onChange={setSample} options={people.map((p, i) => ({ value: i, label: p.name }))} />}>
             <div className="care-mail">
               <div className="care-mail-head">

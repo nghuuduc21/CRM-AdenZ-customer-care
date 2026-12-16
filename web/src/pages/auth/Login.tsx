@@ -1,19 +1,13 @@
 import { useState } from 'react';
 import { Alert, App, Button, Checkbox, Form, Input, Typography } from 'antd';
-import { AimOutlined, LineChartOutlined, LockOutlined, ThunderboltOutlined, UserOutlined } from '@ant-design/icons';
-import { Illustration } from '../../components/Illustration';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { HaLongTall } from '../../components/HaLong';
 import { post } from '../../api/client';
 import { useSession } from '../../auth/session';
 
 const LAST_LOGIN = 'lead.lastLogin';
 const readLast = () => { try { return localStorage.getItem(LAST_LOGIN) ?? ''; } catch { return ''; } };
 const saveLast = (value: string | null) => { try { if (value) localStorage.setItem(LAST_LOGIN, value); else localStorage.removeItem(LAST_LOGIN); } catch { /* private mode */ } };
-
-const FEATURES = [
-  { icon: <AimOutlined />, text: 'Chấm điểm khả năng đặt tour của từng khách' },
-  { icon: <ThunderboltOutlined />, text: 'Chăm sóc tự động theo mức và phân khúc' },
-  { icon: <LineChartOutlined />, text: 'Chỉ số vận hành của đội sale theo tháng' },
-];
 
 export function LoginPage() {
   const { needsSetup, refresh } = useSession();
@@ -40,22 +34,18 @@ export function LoginPage() {
   return (
     <div className="care-login">
       <aside className="care-login-brand">
-        <div className="care-login-logo"><img src="/logo.png" alt="AdenZ Travel" /></div>
-        <div className="care-login-art"><Illustration art="journey" width={400} /></div>
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.3 }}>AdenZ Care</div>
-          <div style={{ fontSize: 17, opacity: 0.88, marginTop: 10, maxWidth: 400, lineHeight: 1.55 }}>Chăm sóc và chấm điểm khách hàng tiềm năng trên dữ liệu CRM.</div>
-          <ul className="care-login-features">
-            {FEATURES.map((f) => <li key={f.text}><span>{f.icon}</span>{f.text}</li>)}
-          </ul>
+        <HaLongTall />
+        <div className="care-login-brand-text">
+          <div className="care-login-mark"><span className="care-login-logo"><img src="/logo.png" alt="AdenZ Travel" /></span><span>Care</span></div>
+          <p className="care-login-slogan">Chăm sóc khách hàng<br />từ những điều nhỏ nhất.</p>
         </div>
       </aside>
 
       <main className="care-login-main">
         <div className="care-login-form">
           <div className="care-login-logo care-login-logo-small"><img src="/logo.png" alt="AdenZ Travel" /></div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: 28, lineHeight: 1.25 }}>{needsSetup ? 'Tạo tài khoản Quản trị' : 'Chào mừng bạn quay trở lại!'}</Typography.Title>
-          <Typography.Paragraph type="secondary" style={{ fontSize: 15, margin: '6px 0 28px' }}>{needsSetup ? 'Tài khoản đầu tiên của ứng dụng' : 'Đăng nhập để tiếp tục'}</Typography.Paragraph>
+          <Typography.Title level={1} style={{ margin: 0, fontSize: 34, lineHeight: 1.25, textAlign: 'center', letterSpacing: -0.4 }}>{needsSetup ? 'Tạo tài khoản Quản trị' : 'Chào mừng bạn quay trở lại!'}</Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ fontSize: 18, margin: '6px 0 36px', textAlign: 'center' }}>{needsSetup ? 'Tài khoản đầu tiên của ứng dụng' : 'Đăng nhập để tiếp tục'}</Typography.Paragraph>
           {needsSetup && <Alert type="info" showIcon style={{ marginBottom: 16 }} message="Chỉ tạo được từ chính máy chủ đang chạy ứng dụng." />}
           {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={error} />}
 
@@ -66,17 +56,17 @@ export function LoginPage() {
               <Form.Item name="username" label="Tên tài khoản" rules={[{ required: true, message: 'Nhập tên tài khoản.' }]}><Input autoComplete="username" /></Form.Item>
             </> : (
               <Form.Item name="login" label="Tên tài khoản" rules={[{ required: true, whitespace: true, message: 'Nhập tên tài khoản.' }]}>
-                <Input prefix={<UserOutlined style={{ color: 'var(--faint)' }} />} autoComplete="username" autoFocus={!last} />
+                <Input prefix={<UserOutlined style={{ color: 'var(--muted)', fontSize: 18, marginRight: 4 }} />} autoComplete="username" autoFocus={!last} />
               </Form.Item>
             )}
             <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu.' }, ...(needsSetup ? [{ min: 8, message: 'Ít nhất 8 ký tự.' }] : [])]}>
-              <Input.Password prefix={<LockOutlined style={{ color: 'var(--faint)' }} />} autoComplete={needsSetup ? 'new-password' : 'current-password'} autoFocus={!needsSetup && Boolean(last)} />
+              <Input.Password prefix={<LockOutlined style={{ color: 'var(--muted)', fontSize: 18, marginRight: 4 }} />} autoComplete={needsSetup ? 'new-password' : 'current-password'} autoFocus={!needsSetup && Boolean(last)} />
             </Form.Item>
             {!needsSetup && <Form.Item name="remember" valuePropName="checked" style={{ marginTop: -4 }}><Checkbox>Ghi nhớ đăng nhập</Checkbox></Form.Item>}
-            <Button type="primary" htmlType="submit" block loading={busy} style={{ height: 48, fontWeight: 600 }}>{needsSetup ? 'Tạo tài khoản' : 'Đăng nhập'}</Button>
+            <Button type="primary" htmlType="submit" block loading={busy} style={{ height: 54, fontWeight: 700, fontSize: 18 }}>{needsSetup ? 'Tạo tài khoản' : 'Đăng nhập'}</Button>
           </Form>
         </div>
-        <footer className="care-login-footer">© {new Date().getFullYear()} Đồ án lớp · Dữ liệu mô phỏng, không phải dữ liệu khách hàng thật</footer>
+        <footer className="care-login-footer">© {new Date().getFullYear()} AdenZ Care · Đồ án lớp, dữ liệu mô phỏng</footer>
       </main>
     </div>
   );

@@ -19,27 +19,28 @@ const readMode = (): ThemeMode => {
 const systemDark = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 const shared = (dark: boolean): ThemeConfig => {
+  // Emerald brand (Care): deep green rail, mint selection, #007A47 actions, grey-blue page, white cards.
   const c = dark
-    ? { primary: '#4caf50', bg: '#111512', surface: '#1b211d', fill: '#232b25', border: '#354037', strong: '#4a574c', text: '#e7ece7', muted: '#a3ada5', selected: '#23402a', hover: '#222b24' }
-    : { primary: '#2f7d2a', bg: '#e9ece9', surface: '#ffffff', fill: '#f2f5f1', border: '#d4dad4', strong: '#b9c2b9', text: '#1c1f1c', muted: '#5d6b61', selected: '#e3f0e0', hover: '#eef5ec' };
+    ? { primary: '#2fb37a', bg: '#0d1512', surface: '#16201c', fill: '#1d2924', border: '#2a3a33', strong: '#3b4f46', text: '#e6efeb', muted: '#9fb1aa', selected: '#173d2e', hover: '#1b2a24' }
+    : { primary: '#007a47', bg: '#f5f7fa', surface: '#ffffff', fill: '#f3f6f8', border: '#dde5eb', strong: '#c5d1d9', text: '#14211c', muted: '#5a6b66', selected: '#e4f8ee', hover: '#f1f8f4' };
   return {
     algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
       colorPrimary: c.primary, colorLink: c.primary, colorSuccess: c.primary, colorInfo: c.primary,
-      colorBgLayout: c.bg, colorBgContainer: c.surface, colorBgElevated: dark ? '#222a24' : '#ffffff',
+      colorBgLayout: c.bg, colorBgContainer: c.surface, colorBgElevated: dark ? '#1c2823' : '#ffffff',
       colorBorder: c.strong, colorBorderSecondary: c.border, colorSplit: c.border,
       colorText: c.text, colorTextSecondary: c.muted, colorFillAlter: c.fill,
-      borderRadius: 10, borderRadiusLG: 16, borderRadiusSM: 8,
+      borderRadius: 10, borderRadiusLG: 14, borderRadiusSM: 8,
       controlHeight: 40, fontSize: 15, fontSizeSM: 13, fontSizeLG: 16, fontSizeHeading4: 18, fontSizeHeading5: 16, lineHeight: 1.55,
       fontFamily: FONT, boxShadowTertiary: 'none',
     },
     components: {
-      Card: { paddingLG: 24, headerFontSize: 18, headerHeight: 62 },
+      Card: { paddingLG: 22, headerFontSize: 19, headerHeight: 60 },
       Table: { headerBg: c.fill, headerColor: c.muted, headerSplitColor: 'transparent', borderColor: c.border, rowHoverBg: c.hover, rowSelectedBg: c.selected, rowSelectedHoverBg: c.selected, cellPaddingBlock: 14, cellFontSize: 15 },
       Tabs: { titleFontSize: 16 },
       Button: { fontWeight: 500, primaryShadow: 'none', defaultShadow: 'none' },
       Statistic: { contentFontSize: 30, titleFontSize: 15 },
-      Segmented: { itemSelectedColor: c.primary },
+      Segmented: { itemSelectedColor: c.primary, trackPadding: 4 },
       Drawer: { colorBgElevated: c.surface },
     },
   };

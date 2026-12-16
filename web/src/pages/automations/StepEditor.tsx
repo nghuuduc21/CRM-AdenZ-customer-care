@@ -1,4 +1,5 @@
-import { Checkbox, Drawer, Flex, Form, Input, InputNumber, Select, Typography } from 'antd';
+import { Button, Checkbox, Drawer, Flex, Form, Input, InputNumber, Select, Typography } from 'antd';
+import { CloseOutlined } from '@ant-design/icons';
 import { SEGMENT_LABEL } from '../segments/segment.labels';
 import { COND_LABEL, STEP_LABEL, TIER_TEXT, defaultCond, type Condition, type Step, type Tier } from './automation.model';
 
@@ -39,7 +40,8 @@ export function StepEditor({ step, trigger, onStep, onTrigger, onClose }: {
   const open = !!step || !!trigger;
   const title = trigger ? 'Điều kiện bắt đầu' : step ? STEP_LABEL[step.type] : '';
   return (
-    <Drawer open={open} onClose={onClose} title={title} width={420} destroyOnClose>
+    <Drawer open={open} onClose={onClose} title={title} width={420} destroyOnClose closable={false}
+      extra={<Button type="text" icon={<CloseOutlined />} aria-label="Đóng" onClick={onClose} />}>
       <Form layout="vertical">
         {trigger && <ConditionFields trigger value={trigger} onChange={onTrigger} />}
         {step?.type === 'wait' && (

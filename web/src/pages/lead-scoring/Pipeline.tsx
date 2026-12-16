@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Badge, Flex, Form, Modal, Select, Skeleton, Typography } from 'antd';
+import { App, Button, Dropdown, Form, Modal, Select, Skeleton, Typography } from 'antd';
+import { HolderOutlined, MoreOutlined, SendOutlined, TeamOutlined } from '@ant-design/icons';
+import { Person } from '../../components/PersonAvatar';
 import { get, patch } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
 import { PageIntro } from '../../components/PageIntro';
@@ -7,7 +9,6 @@ import { useSession } from '../../auth/session';
 import type { Tier } from '../../lib/labels';
 import { LeadDrawer } from './LeadDrawer';
 import { LeadViewSwitch } from './LeadViewSwitch';
-import { ScoreBadge } from './LeadParts';
 import { loadOptions } from './lead.api';
 
 interface Card {
@@ -16,10 +17,10 @@ interface Card {
 }
 
 const COLUMNS = [
-  { key: 'new', title: 'Chưa tiếp nhận' },
-  { key: 'working', title: 'Đang xử lý' },
-  { key: 'won', title: 'Thành công' },
-  { key: 'lost', title: 'Đã hủy' },
+  { key: 'new', title: 'Chưa tiếp nhận', tone: 'blue' },
+  { key: 'working', title: 'Đang xử lý', tone: 'amber' },
+  { key: 'won', title: 'Thành công', tone: 'green' },
+  { key: 'lost', title: 'Đã hủy', tone: 'red' },
 ] as const;
 
 /** Leads by status; drag a card to another column to change it. Losing a lead asks for the reason. */
@@ -49,53 +50,72 @@ export function PipelinePage() {
     }
   };
 
+  /** Same path for drag-and-drop and the card menu: losing asks for the reason first. */
+  const request = (id: number, status: string) => {
+    if (status === 'lost') { form.setFieldsValue({ reason: reasons[0] }); setLosing(id); } else move(id, status);
+  };
   const drop = (status: string) => {
     setOver(null);
     if (dragging === null) return;
-    if (status === 'lost') { form.setFieldsValue({ reason: reasons[0] }); setLosing(dragging); } else move(dragging, status);
+    const card = cards?.find((c) => c.id === dragging);
+    if (card && COLUMNS.find((c) => c.key === status)?.title !== card.status_title) request(dragging, status);
     setDragging(null);
   };
 
   return (
     <>
-      <PageHeader title="Khách tiềm năng" description={saleName ? `Khách của ${saleName}` : undefined} extra={<LeadViewSwitch value="board" />} />
+      <PageHeader icon={<TeamOutlined />} title="Khách tiềm năng" extra={<LeadViewSwitch value="board" />}
+        description={`${saleName ? `Khách của ${saleName}. ` : ''}Kéo thẻ để chuyển trạng thái. Hai cột cuối hiển thị 30 ngày gần nhất.`} />
       <PageIntro id="pipeline">
-        Mỗi cột là một giai đoạn làm việc với khách. Kéo thẻ khách sang cột khác khi tình trạng thay đổi; nếu khách không mua nữa, kéo sang
+        Mỗi cột là một giai đoạn làm việc với khách. Kéo thẻ khách sang cột khác khi tình trạng thay đổi (hoặc dùng nút ⋯ trên thẻ); nếu khách không mua nữa, chuyển sang
         "Đã hủy" và chọn lý do. Con số trên thẻ là khả năng đặt tour. Hai cột cuối chỉ hiện khách chốt hoặc hủy trong 30 ngày gần đây.
       </PageIntro>
       {!cards ? <Skeleton active paragraph={{ rows: 10 }} /> : (
         <div className="kanban">
           {COLUMNS.map((col) => {
             const list = cards.filter((c) => c.status_title === col.title), total = list[0]?.column_total ?? 0;
+            const source = dragging !== null && cards.find((c) => c.id === dragging)?.status_title === col.title;
             return (
-              <section key={col.key} aria-label={col.title} className={`kcol${over === col.key ? ' over' : ''}`}
+              <section key={col.key} aria-label={`${col.title}: ${total} lead`} className={`kcol ${col.tone}${over === col.key && !source ? ' over' : ''}${dragging !== null && !source ? ' target' : ''}`}
                 onDragOver={(e) => { e.preventDefault(); setOver(col.key); }} onDragLeave={() => setOver(null)} onDrop={(e) => { e.preventDefault(); drop(col.key); }}>
-                <Flex justify="space-between" align="center" style={{ padding: '2px 4px' }}>
-                  <Typography.Text strong style={{ fontSize: 16 }}>{col.title}</Typography.Text>
-                  <Badge count={total} overflowCount={9999} showZero color="var(--muted)" />
-                </Flex>
-                {list.map((c) => (
-                  <div key={c.id} className={`kcard${dragging === c.id ? ' dragging' : ''}`} draggable role="button" tabIndex={0}
-                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(c.id)); setDragging(c.id); }} onDragEnd={() => setDragging(null)}
-                    onClick={() => setPeek(c.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPeek(c.id); }}>
-                    <ScoreBadge score={c.score} tier={c.tier} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <Typography.Text strong ellipsis={{ tooltip: c.customer_name }} style={{ display: 'block' }}>{c.customer_name || '—'}</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>{c.code}</Typography.Text>
-                      <Typography.Text type="secondary" ellipsis style={{ display: 'block', fontSize: 13 }}>
-                        {[c.destination, c.pax_count ? `${c.pax_count} khách` : null, c.sale_name].filter(Boolean).join(' · ') || '—'}
-                      </Typography.Text>
+                <header className="kcol-head">
+                  <span>{col.title}</span>
+                  <span className={`care-pill sm ${col.tone === 'red' ? 'red' : col.tone}`}>{total.toLocaleString('vi-VN')}</span>
+                </header>
+                <div className="kcol-body">
+                  {list.map((c) => (
+                    <div key={c.id} className={`kcard${dragging === c.id ? ' dragging' : ''}`} draggable role="button" tabIndex={0} aria-label={`${c.customer_name ?? c.code}, ${c.code}, ${col.title}`}
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(c.id)); e.dataTransfer.effectAllowed = 'move'; setDragging(c.id); }} onDragEnd={() => { setDragging(null); setOver(null); }}
+                      onClick={() => setPeek(c.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setPeek(c.id); }}>
+                      <div className="kcard-top">
+                        <HolderOutlined className="kcard-grip" aria-hidden />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <Typography.Text strong style={{ display: 'block', fontSize: 16, lineHeight: 1.3 }}>{c.customer_name || '—'}</Typography.Text>
+                          <Typography.Text type="secondary" style={{ fontSize: 13 }}>{c.code}</Typography.Text>
+                        </div>
+                        {c.score !== null ? <span className={`lead-score ${c.tier ?? 'none'} pill`} title={`Khả năng đặt tour trong 90 ngày: ${c.score}%`}>{c.score}%</span>
+                          : <span className="lead-score none pill" title="Chưa đánh giá">–</span>}
+                        <Dropdown trigger={['click']} menu={{
+                          items: [{ key: 'h', type: 'group', label: 'Chuyển sang' }, ...COLUMNS.filter((t) => t.title !== c.status_title).map((t) => ({ key: t.key, label: t.title }))],
+                          onClick: ({ key, domEvent }) => { domEvent.stopPropagation(); request(c.id, key); },
+                        }}>
+                          <Button size="small" type="text" icon={<MoreOutlined />} aria-label={`Chuyển trạng thái ${c.code}`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
+                        </Dropdown>
+                      </div>
+                      <div className="kcard-meta"><SendOutlined rotate={-30} /> {[c.destination, c.pax_count ? `${c.pax_count} khách` : null].filter(Boolean).join(' · ') || '—'}</div>
+                      <div className="kcard-sale"><Person name={c.sale_name} size={30} /></div>
                     </div>
-                  </div>
-                ))}
-                {total > list.length && <Typography.Text type="secondary" style={{ display: 'block', padding: '10px 4px 0', fontSize: 13 }}>và {total - list.length} lead khác</Typography.Text>}
+                  ))}
+                  {!list.length && <div className="kcol-empty">{dragging !== null && !source ? 'Thả thẻ vào đây' : 'Chưa có lead'}</div>}
+                  {total > list.length && <Typography.Text type="secondary" style={{ display: 'block', padding: '10px 4px 0', fontSize: 13 }}>và {(total - list.length).toLocaleString('vi-VN')} lead khác</Typography.Text>}
+                </div>
               </section>
             );
           })}
         </div>
       )}
 
-      <Modal open={losing !== null} title="Lý do mất lead" okText="Xác nhận" cancelText="Hủy" destroyOnClose
+      <Modal open={losing !== null} title="Lý do hủy lead" okText="Xác nhận" cancelText="Hủy" destroyOnClose
         onCancel={() => setLosing(null)} onOk={async () => { const { reason } = await form.validateFields(); const id = losing!; setLosing(null); await move(id, 'lost', reason); }}>
         <Form form={form} layout="vertical">
           <Form.Item name="reason" label="Lý do" rules={[{ required: true, message: 'Chọn lý do.' }]}>
