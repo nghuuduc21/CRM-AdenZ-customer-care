@@ -1,6 +1,6 @@
 # Kết quả kiểm thử chấm điểm quy tắc và phân khúc RFM
 
-Chạy tự động lúc 15:30:18 15/12/2026 bằng `npm run test:bang` · 18/18 ca đạt.
+Chạy tự động lúc 15:04:27 16/12/2026 bằng `npm run test:bang` · 21/21 ca đạt.
 
 | Mã | Kịch bản | Kết quả kỳ vọng | Kết quả |
 | :-- | :-- | :-- | :-: |
@@ -22,3 +22,6 @@ Chạy tự động lúc 15:30:18 15/12/2026 bằng `npm run test:bang` · 18/18
 | TC16 | Các phân khúc còn lại theo thứ tự điều kiện | Trung thành, Khách mới, Cần giữ chân, Mua một lần | Đạt |
 | TC17 | Khách đã mua thì không có điểm lead; khách chưa mua thì không có R/F/M | Hai trục tách riêng | Đạt |
 | TC18 | Khả năng mua 90 ngày (Logistic Regression) | Là số riêng 0–100 có ngưỡng nóng/ấm/nguội, không thay điểm quy tắc | Đạt |
+| TC19 | Mô phỏng nhóm đối chứng, mô hình xếp tốt hơn quy tắc | Nhóm theo mô hình gặp nhiều người mua hơn, khoảng tin cậy nằm trên 0 | Đạt |
+| TC20 | Chạy mô phỏng hai lần cùng hạt giống | Cho cùng kết quả (báo cáo không đổi số giữa các lần tạo) | Đạt |
+| TC21 | Cỡ mẫu thử nghiệm thật để phát hiện 43% → 52% | Khoảng 480 lượt gọi mỗi nhóm; chênh lệch bằng 0 thì không đo được | Đạt |

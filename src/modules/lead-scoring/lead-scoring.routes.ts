@@ -122,7 +122,7 @@ export function createLeadScoringRouter(pool: Pool) {
           (metrics->'model'->>'roc_auc')::float AS roc_auc,(metrics->'rules'->>'roc_auc')::float AS rules_roc_auc,
           (metrics->'dataset'->>'leads')::int AS leads
         FROM lead_model_runs WHERE is_demo=$1 ORDER BY id DESC LIMIT 10`, [DEMO]);
-      response.json({ active: active ? { id: active.id, created_at: active.created_at, created_by: active.created_by, algorithm: active.algorithm, metrics: active.metrics, thresholds: active.model.thresholds } : null, runs: runs.rows });
+      response.json({ active: active ? { id: active.id, created_at: active.created_at, created_by: active.created_by, algorithm: active.algorithm, metrics: { ...active.metrics, holdout: undefined }, thresholds: active.model.thresholds } : null, runs: runs.rows });
     } catch (error) { fail(response, error, 'Không thể tải thông tin mô hình.'); }
   });
 

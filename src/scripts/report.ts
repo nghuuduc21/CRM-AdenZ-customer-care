@@ -9,6 +9,7 @@ import { pool } from '../db/pool.js';
 import { createSettingsService } from '../modules/settings/settings.service.js';
 import { createLeadKpi } from '../modules/lead-scoring/lead-scoring.kpi.js';
 import { createLeadCompare } from '../modules/lead-scoring/lead-scoring.compare.js';
+import { pilotSize, simulateArms, type Holdout } from '../modules/lead-scoring/lead-scoring.simulation.js';
 import { RULES_CHANGED, RULES_VERSION, RULE_HOT, RULE_WARM, type Weights } from '../modules/scoring/scoring.constants.js';
 
 const DEMO = true;
@@ -177,6 +178,34 @@ async function main() {
         ['<b>Trọng số</b>', 'Do người đặt, cần chỉnh tay', 'Học từ dữ liệu, học lại khi có dữ liệu mới'],
         ['<b>Đề xuất</b>', 'Dùng để giải thích cho sale', 'Dùng để xếp thứ tự ưu tiên'],
       ])}`);
+  }
+
+  // 8. Simulated control group
+  const holdout = m?.holdout as Holdout | undefined;
+  if (holdout?.length) {
+    const sims = simulateArms(holdout);
+    const s20 = sims.find((x) => x.capacity === 0.2)!;
+    const perMonth = full.length ? full.reduce((a, x) => a + x.leads, 0) / full.length : 0;
+    const need = pilotSize(s20.control, s20.treatment);
+    const callsPerMonth = (perMonth / 2) * 0.2;
+    const pp = (v: number) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1).replace('.', ',')} điểm %`;
+    sections.push(`<h2>8. Mô phỏng nhóm đối chứng</h2>
+      <p>Lấy ${n(holdout.length)} lead kiểm tra (đã biết kết quả, mô hình chưa từng thấy), chia ngẫu nhiên thành hai nhóm bằng nhau như một thử nghiệm thật,
+        lặp lại 1.000 lần. <b>Nhóm đối chứng</b> gọi theo cách cũ (điểm quy tắc cao trước), <b>nhóm thử nghiệm</b> gọi theo mô hình.
+        Hai nhóm có cùng số cuộc gọi.</p>
+      ${table(['Sale gọi được', 'Cuộc gọi mỗi nhóm', 'Đối chứng (quy tắc)', 'Thử nghiệm (mô hình)', 'Chênh lệch (khoảng 95%)', 'Số lần mô hình hơn'], sims.map((x) => [
+        `${Math.round(x.capacity * 100)}% khách`, n(x.calls_per_arm), pct(x.control), `<b>${pct(x.treatment)}</b>`,
+        `${pp(x.diff.mean)} <span class="muted">(${pp(x.diff.low)} đến ${pp(x.diff.high)})</span>`, pct(x.treatment_wins),
+      ]), 'num')}
+      <p class="muted">Tỷ lệ là số khách đã đặt tour trên số khách được gọi. Gọi không theo thứ tự: ${pct(s20.random)}.</p>
+      <ul>
+        <li>Khi sale chỉ gọi kịp 20% khách, mỗi 100 cuộc gọi theo mô hình gặp thêm khoảng <b>${Math.round(s20.diff.mean * 100)} người mua</b> so với gọi theo điểm quy tắc.</li>
+        ${s20.diff.low <= 0 ? `<li>Khoảng 95% vẫn chứa 0: với mỗi nhóm chỉ ${n(Math.floor(holdout.length / 2))} lead, ưu thế của mô hình <b>chưa chắc chắn về thống kê</b> trong một lần chia; mô hình hơn quy tắc ở ${pct(s20.treatment_wins)} số lần chia.</li>` : ''}
+        <li>Đây là mô phỏng trên dữ liệu đã có: chỉ cho thấy tác động của <i>thứ tự gọi</i>, chưa tính việc sale làm khác đi khi thấy điểm. Muốn khẳng định cần thử nghiệm thật.</li>
+        <li><b>Thử nghiệm thật:</b> để phát hiện mức ${pct(s20.control)} → ${pct(s20.treatment)} (mức ý nghĩa 5%, độ mạnh 80%) cần khoảng <b>${n(need)} lượt gọi mỗi nhóm</b>.
+          Với khoảng ${n(Math.round(perMonth))} lead mỗi tháng chia đôi và gọi 20% đầu, mỗi nhóm có khoảng ${n(Math.round(callsPerMonth))} lượt gọi/tháng,
+          tức cần khoảng <b>${n(Math.ceil(need / Math.max(1, callsPerMonth)))} tháng</b>. Vì vậy nên thử nghiệm trên toàn bộ lead được chăm sóc (không chỉ 20% đầu) hoặc gộp nhiều chi nhánh.</li>
+      </ul>`);
   }
 
   const generated = new Date().toLocaleString('vi-VN');

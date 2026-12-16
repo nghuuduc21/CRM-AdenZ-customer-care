@@ -134,6 +134,8 @@ export function createLeadScoringService(pool: Pool) {
         },
         thresholds: stored.thresholds,
         agreement,
+        // Per test lead [model probability, rule score, booked], no ids: input of the control-group simulation.
+        holdout: test.map((f, i) => [Math.round(modelP[i] * 1e4) / 1e4, Math.round(ruleP[i] * 100), yTest[i]]),
         model: evaluate(modelP, yTest, hotCut),
         rules: evaluate(ruleP, yTest, ruleHot),
         factors: FEATURES.map((d, j) => ({ key: d.key, label: d.label, binary: d.binary, weight: final.weights[j], odds_ratio: oddsRatio(final, j) }))
