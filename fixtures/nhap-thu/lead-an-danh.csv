@@ -1,0 +1,61 @@
+﻿ma_lead,ngay_tao,trang_thai,ma_khach,nguon,diem_den,so_khach,ngan_sach,thang_di,ngay_phan_hoi,bao_gia,sale,co_sdt,co_email,ly_do_huy,ngay_chot,doanh_thu
+AZ-26-001,2026-10-30 17:23,Đang xử lý,KH-030,Khách cũ giới thiệu,Hàn Quốc,1,15000000,2027-04,2026-10-30 17:48,Đã tính giá xong,Sale Minh Anh,có,không,,,
+AZ-26-002,2026-09-22 15:46,Đang xử lý,KH-033,,Hàn Quốc,1,,2026-11,2026-09-22 16:11,,Sale Quốc Bảo,có,không,,,
+AZ-26-003,2026-09-27 11:46,Đã hủy,KH-003,Website,Nhật Bản,2,25000000,2027-01,2026-09-27 11:54,Đã gửi báo giá,Sale Quốc Bảo,có,không,Đổi kế hoạch,,
+AZ-26-004,2026-11-02 10:01,Đang xử lý,KH-038,Website,Châu Âu,4,,2027-01,2026-11-02 20:01,,Sale Minh Anh,có,có,,,
+AZ-26-005,2026-09-18 16:58,Chờ duyệt,KH-027,Facebook Ads,Singapore,3,45000000,2026-12,2026-09-18 17:06,Đã tính giá xong,Sale Ngọc Mai,có,có,,,
+AZ-26-006,2026-09-23 17:46,Đã hủy,KH-037,Facebook Ads,Hàn Quốc,4,45000000,2026-11,2026-09-23 17:54,Đã gửi báo giá,Sale Quốc Bảo,có,có,Đổi kế hoạch,,
+AZ-26-007,2026-11-18 16:02,Đang xử lý,KH-038,Zalo OA,,4,45000000,2027-01,2026-11-19 02:02,Đã tính giá xong,Sale Ngọc Mai,không,có,,,
+AZ-26-008,2026-11-13 08:24,Đã hủy,KH-029,Zalo OA,Đà Nẵng,3,,2027-02,2026-11-13 09:14,,Sale Đức Long,có,không,Không phản hồi,,
+AZ-26-009,2026-09-14 16:50,Đang xử lý,KH-023,Hội chợ du lịch,Châu Âu,10,25000000,2027-02,2026-09-14 18:20,Đã tính giá xong,Sale Thu Hà,có,không,,,
+AZ-26-010,2026-11-22 11:06,Đã hủy,KH-043,Zalo OA,Thái Lan,2,45000000,2027-03,2026-11-22 12:36,Đã tính giá xong,Sale Minh Anh,có,có,Không phản hồi,,
+AZ-26-011,2026-09-23 12:10,Đã hủy,KH-014,,Singapore,1,,2026-11,2026-09-23 16:10,,Sale Minh Anh,có,không,,,
+AZ-26-012,2027-01-20,Thành công,KH-027,Google Ads,Thái Lan,6,45000000,2027-01,2026-10-07 10:55,,Sale Thu Hà,không,có,,19/10/2026,54000000
+AZ-26-013,2026-11-24 12:49,Đang xử lý,KH-012,,Hàn Quốc,2,,2027-01,2026-11-24 16:49,Đã gửi báo giá,Sale Ngọc Mai,có,có,,,
+AZ-26-014,2026-09-26 10:30,Đang xử lý,KH-036,Google Ads,Phú Quốc,3,,2026-12,2026-09-26 14:30,Đã tính giá xong,Sale Thu Hà,có,có,,,
+AZ-26-015,2026-11-14 17:56,Đang xử lý,KH-005,Hội chợ du lịch,Phú Quốc,4,45000000,2027-05,2026-11-14 18:46,Đã tính giá xong,Sale Đức Long,có,có,,,
+AZ-26-016,2026-09-14 09:44,Đang xử lý,KH-002,Zalo OA,Châu Âu,6,,2027-03,2026-09-14 09:52,Đã gửi báo giá,Sale Quốc Bảo,có,không,,,
+AZ-26-017,2026-12-03 17:39,Chưa tiếp nhận,KH-039,Facebook Ads,Nhật Bản,2,,2027-06,,,Sale Quốc Bảo,không,có,,,
+AZ-26-018,2026-09-11 11:02,Thành công,KH-002,Hội chợ du lịch,Hàn Quốc,1,,2027-01,2026-08-01 08:00,,Sale Minh Anh,có,không,,16/10/2026,40000000
+AZ-26-019,2026-09-02 15:28,Thành công,KH-029,,Thái Lan,10,8000000,2026-10,2026-09-02 16:58,Đã gửi báo giá,Sale Ngọc Mai,có,có,,29/09/2026,150000000
+AZ-26-020,2026-09-15 08:07,Đang xử lý,KH-030,Hội chợ du lịch,Châu Âu,2,,2026-10,2026-09-15 18:07,,Sale Minh Anh,có,có,,,
+AZ-26-021,2026-09-01 12:48,Đang xử lý,KH-002,Facebook Ads,Singapore,3,15000000,2027-03,2026-09-01 13:13,,Sale Đức Long,có,không,,,
+AZ-26-022,2026-10-11 17:55,Đang xử lý,KH-003,,Thái Lan,2,8000000,2027-01,2026-10-11 18:03,Đã tính giá xong,Sale Minh Anh,không,có,,,
+AZ-26-023,2026-10-09 09:01,Đang xử lý,KH-037,Zalo OA,Singapore,4,15000000,2027-03,2026-10-09 09:26,Đã gửi báo giá,Sale Quốc Bảo,có,có,,,
+AZ-26-023,2026-10-06 12:29,Đang xử lý,KH-022,Google Ads,Nhật Bản,3,25000000,2026-12,2026-10-06 16:29,Đã gửi báo giá,Sale Minh Anh,có,có,,,
+AZ-26-025,2026-10-11 16:01,Đang xử lý,KH-006,Zalo OA,,6,8000000,2027-04,2026-10-12 02:01,Đã gửi báo giá,Sale Thu Hà,không,có,,,
+AZ-26-026,2026-11-29 16:49,Đang xử lý,KH-015,,Đà Nẵng,4,25000000,2027-04,2026-11-29 16:57,Đã tính giá xong,Sale Thu Hà,có,không,,,
+AZ-26-027,2026-12-01 08:18,Đã hủy,KH-006,Website,Đà Nẵng,2,,2027-03,2026-12-01 08:43,,Sale Ngọc Mai,có,không,Giá cao hơn dự kiến,,
+AZ-26-028,2026-11-23 14:24,Đã hủy,KH-013,Zalo OA,Singapore,4,15000000,2027-03,2026-11-23 18:24,,Sale Thu Hà,có,có,Đổi kế hoạch,,
+AZ-26-029,2026-11-13 10:00,Đang xử lý,KH-006,Zalo OA,Phú Quốc,3,45000000,2027-04,2026-11-13 10:08,Đã gửi báo giá,Sale Ngọc Mai,không,không,,,
+AZ-26-030,2026-11-27 11:11,Đang xử lý,KH-035,Zalo OA,Đà Nẵng,2,45000000,2027-01,2026-11-27 21:11,Đã tính giá xong,Sale Đức Long,có,có,,,
+AZ-26-031,2026-10-29 10:21,Đang xử lý,KH-013,,Singapore,0,8000000,2027-04,2026-10-29 14:21,,Sale Đức Long,có,không,,,
+AZ-26-032,2026-11-03 13:03,Đang xử lý,KH-007,Website,Hàn Quốc,3,8000000,2027-04,2026-11-03 14:33,Đã gửi báo giá,Sale Minh Anh,có,có,,,
+AZ-26-033,2026-12-08 15:33,Đang xử lý,KH-043,Website,Thái Lan,6,45000000,2027-04,2026-12-08 19:33,,Sale Đức Long,có,có,,,
+AZ-26-034,2026-11-24 13:18,Đang xử lý,KH-030,Google Ads,Nhật Bản,3,,2027-01,2026-11-24 14:08,Đã gửi báo giá,Sale Minh Anh,có,có,,,
+AZ-26-035,2026-11-13 11:40,Thành công,KH-026,Website,Phú Quốc,3,45000000,2027-01,2026-11-13 15:40,Đã tính giá xong,Sale Quốc Bảo,không,có,,12/12/2026,27000000
+AZ-26-036,2026-11-25 17:06,Đang xử lý,KH-040,,Đà Nẵng,2,15000000,2027-03,2026-11-25 18:36,Đã tính giá xong,Sale Thu Hà,có,có,,,
+AZ-26-037,2026-12-04 08:41,Chưa tiếp nhận,KH-001,Website,,2,,2027-02,,,Sale Đức Long,có,không,,,
+AZ-26-038,2026-10-08 11:00,Đang xử lý,KH-023,Zalo OA,Thái Lan,2,15000000,2027-04,2026-10-08 21:00,Đã gửi báo giá,Sale Thu Hà,có,có,,,
+AZ-26-039,2026-12-04 11:05,Đang xử lý,KH-023,Khách cũ giới thiệu,Hàn Quốc,10,25000000,2027-04,2026-12-04 11:13,Đã gửi báo giá,Sale Đức Long,không,không,,,
+AZ-26-040,2026-09-23 08:15,Thành công,KH-033,Khách cũ giới thiệu,Singapore,10,25000000,2027-01,2026-09-23 12:15,Đã tính giá xong,Sale Đức Long,có,không,,10/10/2026,250000000
+AZ-26-041,2026-10-06 15:18,Đang xử lý,KH-023,,Châu Âu,6,,2026-11,2026-10-06 19:18,Đã gửi báo giá,Sale Quốc Bảo,có,không,,,
+AZ-26-042,2026-10-28 13:04,Đã hủy,KH-042,Zalo OA,Singapore,6,8000000,2026-12,2026-10-28 14:34,Đã tính giá xong,Sale Quốc Bảo,có,không,Giá cao hơn dự kiến,,
+AZ-26-043,2026-10-26 09:24,Đang xử lý,KH-002,Website,Phú Quốc,3,8000000,2027-04,2026-10-26 09:49,Đã tính giá xong,Sale Đức Long,có,có,,,
+AZ-26-044,2026-09-26 15:39,Đang xử lý,KH-034,Khách cũ giới thiệu,Phú Quốc,6,8000000,2026-11,2026-09-26 19:39,Đã gửi báo giá,Sale Ngọc Mai,không,có,,,
+AZ-26-045,2026-09-26 12:30,Đang xử lý,KH-021,Hội chợ du lịch,,10,45000000,2027-04,2026-09-26 22:30,Đã gửi báo giá,Sale Đức Long,không,có,,,
+AZ-26-046,2026-09-11 14:48,Đã hủy,KH-042,Google Ads,Singapore,1,25000000,2026-11,2026-09-12 00:48,Đã gửi báo giá,Sale Thu Hà,không,có,Không phản hồi,,
+AZ-26-047,2026-11-13 16:00,Thành công,KH-018,Facebook Ads,Đà Nẵng,4,,2027-05,2026-11-13 17:30,Đã tính giá xong,Sale Thu Hà,không,không,,04/12/2026,60000000
+AZ-26-048,2026-10-12 10:10,Thành công,KH-021,Hội chợ du lịch,Phú Quốc,6,15000000,2027-02,2026-10-12 11:00,Đã tính giá xong,Sale Đức Long,có,không,,16/11/2026,54000000
+AZ-26-049,2026-09-08 17:25,Đã hủy,KH-025,Google Ads,Nhật Bản,3,8000000,2027-01,2026-09-08 17:33,Đã gửi báo giá,Sale Ngọc Mai,có,có,Đổi kế hoạch,,
+AZ-26-050,2026-11-13 09:05,Đang xử lý,KH-004,Google Ads,Thái Lan,1,25000000,2027-02,2026-11-13 19:05,Đã gửi báo giá,Sale Ngọc Mai,có,không,,,
+AZ-26-051,2026-09-13 09:48,Đã hủy,KH-013,Hội chợ du lịch,Châu Âu,6,15000000,2026-12,2026-09-13 10:13,Đã gửi báo giá,Sale Quốc Bảo,có,không,Không phản hồi,,
+AZ-26-052,2026-12-01 12:29,Đang xử lý,KH-012,,Nhật Bản,2,15000000,2027-02,2026-12-01 22:29,,Sale Thu Hà,không,có,,,
+AZ-26-053,2026-10-29 15:07,Thành công,KH-022,,Châu Âu,3,45000000,2027-02,2026-10-29 19:07,Đã gửi báo giá,Sale Minh Anh,có,có,,11/11/2026,45000000
+AZ-26-054,2026-09-11 08:23,Thành công,KH-017,Hội chợ du lịch,Đà Nẵng,2,25000000,2027-02,2026-09-11 09:13,Đã tính giá xong,Sale Ngọc Mai,có,có,,16/09/2026,80000000
+AZ-26-055,2026-10-08 11:17,Thành công,KH-044,Hội chợ du lịch,Thái Lan,1,8000000,2027-03,2026-10-08 12:47,,Sale Thu Hà,có,không,,22/10/2026,9000000
+AZ-26-056,2026-09-17 14:45,Thành công,KH-018,Facebook Ads,Thái Lan,6,25000000,2026-11,2026-09-17 15:35,Đã tính giá xong,Sale Ngọc Mai,không,không,,18/10/2026,90000000
+AZ-26-057,2026-09-01 13:59,Đã hủy,KH-001,Website,,6,15000000,2027-03,2026-09-01 17:59,Đã tính giá xong,Sale Thu Hà,có,không,Giá cao hơn dự kiến,,
+AZ-26-058,2026-10-06 11:10,Thành công,KH-026,Hội chợ du lịch,Nhật Bản,6,8000000,2026-11,2026-10-06 21:10,,Sale Quốc Bảo,có,có,,23/10/2026,54000000
+AZ-26-059,2026-12-05 11:19,Đã hủy,KH-044,Khách cũ giới thiệu,Châu Âu,4,,2027-04,2026-12-05 21:19,Đã gửi báo giá,Sale Đức Long,có,có,Không phản hồi,,
+AZ-26-060,2026-09-28 13:02,Đang xử lý,KH-018,Khách cũ giới thiệu,Đà Nẵng,6,45000000,2027-04,2026-09-28 23:02,,Sale Đức Long,có,không,,,

@@ -1,0 +1,45 @@
+{
+  "name": "adenz-crm-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "init": "node server/init.mjs",
+    "migrate": "tsx server/migrate.ts",
+    "seed": "tsx server/seed.ts",
+    "dev": "npm run build && node server/index.ts",
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build web",
+    "start": "node server/index.ts",
+    "test:ui": "node test/ui.mjs",
+    "test:care": "node test/care.mjs"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^5.6.1",
+    "antd": "^5.29.3",
+    "dayjs": "^1.11.23",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
+  }
+}

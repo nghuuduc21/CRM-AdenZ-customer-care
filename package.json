@@ -8,22 +8,46 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json && npm run build:web",
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json",
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate.ts",
-    "import:customers": "tsx src/scripts/import-customers.ts data/source/customers.xlsx"
+    "seed:demo": "tsx src/scripts/seed-demo.ts",
+    "import:customers": "tsx src/scripts/import-customers.ts data/source/customers.xlsx",
+    "ml:export:lead": "tsx src/scripts/export-lead-training.ts",
+    "ml:generate:synthetic": "python ml/generate_synthetic_leads.py",
+    "ml:lead": "python ml/train_lead_conversion.py",
+    "seed:snapshot": "tsx src/scripts/import-customers.ts \"data/source/aden z_demo_all_sheets_10000.xlsx\"",
+    "seed:all": "npm run seed:demo && npm run seed:crm && npm run seed:campaigns",
+    "seed:campaigns": "tsx src/scripts/seed-campaigns.ts",
+    "test": "tsx --test test/*.test.ts",
+    "report": "tsx src/scripts/report.ts",
+    "test:bang": "tsx --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test/report-markdown.mjs --test-reporter-destination=docs/ket-qua-kiem-thu.md test/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "seed:crm": "tsx src/scripts/seed-crm.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build:web": "vite build --config web/vite.config.ts"
   },
   "dependencies": {
+    "@ant-design/icons": "^5.6.1",
+    "antd": "^5.29.3",
+    "dayjs": "^1.11.23",
     "dotenv": "^17.4.2",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
   }
 }

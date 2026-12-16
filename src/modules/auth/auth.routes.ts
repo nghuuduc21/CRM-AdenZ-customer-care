@@ -31,7 +31,8 @@ export function createAuthRouter(pool: Pool, secret: Buffer, secureCookie: boole
   router.get('/session', async (_request, response) => {
     const username = auth.readSession(readCookie(_request, cookieName));
     const user = username ? await auth.findUser(username) : null;
-    response.json({ user, needsSetup: await auth.needsSetup() });
+    // DEMO_MODE=false hides the presenting tools (view-as, simulated-data badge) so the app looks as staff will use it.
+    response.json({ user, needsSetup: await auth.needsSetup(), demoMode: process.env.DEMO_MODE !== 'false' });
   });
 
   router.post('/setup', async (request, response) => {

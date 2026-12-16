@@ -209,13 +209,14 @@ async function openCustomer(id) {
   ${c.birthday ? `<div>Ngày sinh</div><div>${esc(day(c.birthday))}</div>` : ''}
   <div>Trạng thái email trong Care</div><div>${opted ? '<span class="pill err">Đang chặn gửi</span>' : '<span class="pill ok">Chưa chặn gửi</span>'} <button id="opt" style="padding:2px 8px;font-size:12px">${opted ? 'Bỏ chặn' : 'Chặn gửi'}</button></div>
 </div>
-<div class="card"><h2>${s.kind === 'lead' ? `Điểm tiềm năng: ${s.lead_score}/100` : `Điểm RFM: R${s.r} · F${s.f} · M${s.m}`}</h2>
+<div class="card"><h2>${s.kind === 'lead' ? `Điểm tiềm năng demo: ${s.lead_score}/100` : `Điểm RFM: R${s.r} · F${s.f} · M${s.m}`}</h2>
   <ul class="reasons">${(s.reasons || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
   <div class="kv">
-    <div>Khả năng mua 90 ngày</div><div class="prop ${esc(s.propensity)}">${esc(PROP[s.propensity] || '–')}</div>
+    <div>Ước tính mua trong 90 ngày (demo)</div><div class="prop ${esc(s.propensity)}">${esc(PROP[s.propensity] || '–')}</div>
     <div>Điểm đến gợi ý</div><div><b>${esc(s.next_destination || '–')}</b></div>
-    ${s.kind === 'buyer' ? `<div>Đã đi</div><div>${esc((s.visited || []).join(', ') || '–')}</div><div>Hay đi tháng</div><div>${s.best_month ? 'Tháng ' + s.best_month : '–'}</div><div>Nguy cơ rời bỏ</div><div>${esc(CHURN[s.churn_risk] || '–')}</div><div>Tổng chi</div><div>${vnd(s.total_spend)}</div>` : ''}
+    ${s.kind === 'buyer' ? `<div>Đã đi</div><div>${esc((s.visited || []).join(', ') || '–')}</div><div>Hay đi tháng</div><div>${s.best_month ? 'Tháng ' + s.best_month : '–'}</div><div>Nguy cơ rời bỏ (demo)</div><div>${esc(CHURN[s.churn_risk] || '–')}</div><div>Tổng chi</div><div>${vnd(s.total_spend)}</div>` : ''}
   </div>
+  <p class="hint">Ước tính theo quy tắc demo minh bạch từ dữ liệu CRM, không phải xác suất đã kiểm định hoặc mô hình ML đã huấn luyện.</p>
 </div>
 ${c.tier ? `<p style="margin:-4px 0 12px"><span class="pill ok">Hạng ${esc(c.tier)}</span>${c.is_b2b ? ' <span class="pill">Đại lý / doanh nghiệp</span>' : ''}</p>` : c.is_b2b ? '<p style="margin:-4px 0 12px"><span class="pill">Đại lý / doanh nghiệp</span></p>' : ''}
 ${p.surveys.length ? `<h2>Khảo sát sau chuyến đi</h2><ul class="reasons">${p.surveys.map((x) => `<li>${esc(x.trip_name || x.code || '')}: ${x.answered_at ? `<b class="${x.score <= 6 ? 'msg err' : ''}">${x.score}/10</b>${x.comment ? ` · "${esc(x.comment)}"` : ''}` : 'chưa trả lời'} · gửi ${day(x.sent_at)}</li>`).join('')}</ul>` : ''}
@@ -311,7 +312,7 @@ const V = {
       `<div class="grid">
   <div class="stat"><div class="k">Khách đã mua</div><div class="v">${k.buyers || 0}</div><div class="hint" style="margin:0">${k.repeatBuyers || 0} khách mua từ 2 lần</div></div>
   <div class="stat"><div class="k">Đã tương tác, chưa mua</div><div class="v">${k.leads || 0}</div></div>
-  <div class="stat ok"><div class="k">Khả năng mua cao (90 ngày)</div><div class="v">${k.likely || 0}</div></div>
+  <div class="stat ok"><div class="k">Ước tính demo: khả năng mua cao (90 ngày)</div><div class="v">${k.likely || 0}</div></div>
   <div class="stat err"><div class="k">Tiềm năng nóng</div><div class="v">${k.hot || 0}</div></div>
   <div class="stat warn"><div class="k">Nguy cơ rời bỏ</div><div class="v">${k.churn || 0}</div></div>
   <div class="stat"><div class="k">Đã từ chối nhận tin</div><div class="v">${k.optOut || 0}</div></div>
@@ -323,8 +324,9 @@ const V = {
 </div>
 <div class="two">
   <div class="card"><h2>Tiềm năng nóng: nên liên hệ ngay</h2>${list(d.hot, (r) => `<b>${r.lead_score}</b> điểm<div class="hint" style="margin:0">quan tâm ${esc(r.next_destination || '–')}</div>`)}</div>
-  <div class="card"><h2>Khách cũ có khả năng mua cao</h2>${list(d.likely, (r) => `gợi ý <b>${esc(r.next_destination || '–')}</b>${r.best_month ? `<div class="hint" style="margin:0">hay đi tháng ${r.best_month}</div>` : ''}`)}</div>
+  <div class="card"><h2>Ước tính demo: khách cũ có khả năng mua cao</h2>${list(d.likely, (r) => `gợi ý <b>${esc(r.next_destination || '–')}</b>${r.best_month ? `<div class="hint" style="margin:0">hay đi tháng ${r.best_month}</div>` : ''}`)}</div>
 </div>
+<p class="hint">Các mức mua lại, tiềm năng lead và nguy cơ rời bỏ là quy tắc demo có giải thích từ dữ liệu CRM; chưa phải xác suất đã kiểm định hoặc mô hình ML đã huấn luyện.</p>
 <div class="two">
   <div class="card"><h2>Khách quen có nguy cơ rời bỏ</h2>${list(d.churn, (r) => `<span class="prop low">${esc((r.reasons || []).find((x) => x.startsWith('Lần đặt')) || '')}</span>`)}</div>
   <div class="card"><h2>Chiến dịch gần đây</h2><table class="t">${d.campaigns.map((c) => `<tr><td>${esc(c.name)}</td><td><span class="status ${c.status}">${STATUS[c.status]}</span></td><td>${c.report.sent} gửi · ${c.report.opened} mở · ${c.report.clicked} bấm · <b>${c.report.buyers ?? '–'}</b> mua</td></tr>`).join('') || '<tr><td class="hint">Chưa có chiến dịch. <a href="#" data-go="campaigns">Tạo chiến dịch</a></td></tr>'}</table></div>
@@ -419,11 +421,11 @@ ${k.rows.map((r) => `<tr><td><b>${esc(r.label)}</b>${r.note ? `<div class="hint"
     const [dests, sv] = await Promise.all([api('GET', '/api/destinations'), api('GET', '/api/services')]);
     page(
       'Khách hàng',
-      'Khách đã mua và đã tương tác trên CRM: dịch vụ đã dùng, hạng thành viên, nhóm, dự đoán. Bấm một dòng để xem hồ sơ và lịch sử chăm sóc.',
+      'Khách đã mua và đã tương tác trên CRM: dịch vụ đã dùng, hạng thành viên và nhóm. Điểm, phân khúc lead và mức mua lại là ước tính demo theo quy tắc, chưa phải mô hình ML đã huấn luyện. Bấm một dòng để xem hồ sơ và lịch sử chăm sóc.',
       `<div class="filters">
   <input type="text" id="q" placeholder="Tìm tên, mã, email, SĐT">
   <select id="fs"><option value="">Mọi nhóm</option>${Object.entries(segs).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select>
-  <select id="fp"><option value="">Mọi khả năng mua</option><option value="high">Khả năng mua cao</option><option value="medium">Trung bình</option><option value="low">Thấp</option></select>
+  <select id="fp"><option value="">Mọi ước tính mua (demo)</option><option value="high">Ước tính cao (demo)</option><option value="medium">Ước tính trung bình (demo)</option><option value="low">Ước tính thấp (demo)</option></select>
   <select id="fd"><option value="">Mọi điểm đến</option>${dests.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
   <select id="fsv"><option value="">Mọi dịch vụ đã dùng</option>${sv.groups.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
   <select id="fpt"><option value="">Mọi loại khách</option><option value="1">Chỉ đối tác (đại lý, doanh nghiệp)</option></select>

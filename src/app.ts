@@ -14,14 +14,24 @@ import { createCatalogRouter } from './modules/catalog/catalog.routes.js';
 import { createJourneyRouter } from './modules/journeys/journey.routes.js';
 import { createCampaignRouter } from './modules/campaigns/campaign.routes.js';
 import { createScoringRouter } from './modules/scoring/scoring.routes.js';
+import { createLeadScoringRouter } from './modules/lead-scoring/lead-scoring.routes.js';
+import { createDataQualityRouter } from './modules/data-quality/data-quality.routes.js';
+import { createAutomationRouter } from './modules/automations/automation.routes.js';
+import { createApiKeyAdminRouter, createPublicApiRouter } from './modules/public-api/public-api.routes.js';
+import { seedDemo } from './scripts/demo-seed.service.js';
 
 const runFile = promisify(execFile);
 
 export async function createApp(database: Pool): Promise<Express> {
   const app = express();
   app.disable('x-powered-by');
+  app.use('/api/data/import', express.json({ limit: '4mb' })); // CSV files up to 5,000 rows
   app.use(express.json({ limit: '1mb' }));
-  app.use(express.static(resolve(process.cwd(), 'public')));
+  // The React interface (npm run build:web) first; public/ keeps the API docs page and the earlier screens.
+  const webDirectory = resolve(process.cwd(), 'dist/web');
+  const hasWeb = existsSync(resolve(webDirectory, 'index.html'));
+  if (hasWeb) app.use(express.static(webDirectory, { index: 'index.html' }));
+  app.use(express.static(resolve(process.cwd(), 'public'), { index: hasWeb ? false : 'classic.html' }));
 
   const careDataDirectory = resolve(process.cwd(), process.env.CARE_DATA_DIR || 'data/care');
   const applicationKey = await loadApplicationKey(careDataDirectory, process.env.CARE_SECRET_KEY);
@@ -31,6 +41,8 @@ export async function createApp(database: Pool): Promise<Express> {
     process.env.CARE_COOKIE_SECURE === 'true',
   );
   app.use('/api', authRouter);
+  // Key-authenticated API for other systems; must come before the session check.
+  app.use('/api/v1', createPublicApiRouter(database));
   app.use('/api', requireCareUser(auth));
   app.use('/api', createUsersRouter(database,auth));
   app.use('/api', createSettingsRouter(database,applicationKey));
@@ -41,6 +53,10 @@ export async function createApp(database: Pool): Promise<Express> {
   app.use('/api', createJourneyRouter(database));
   app.use('/api', createCampaignRouter(database));
   app.use('/api', createScoringRouter(database));
+  app.use('/api', createLeadScoringRouter(database));
+  app.use('/api', createDataQualityRouter(database));
+  app.use('/api', createAutomationRouter(database));
+  app.use('/api', createApiKeyAdminRouter(database));
 
   app.post('/api/sync', async (request, response) => {
     const user = response.locals.user;
@@ -54,6 +70,7 @@ export async function createApp(database: Pool): Promise<Express> {
         response.status(500).json({ error: 'Không tìm thấy data/source/customers.xlsx để nạp lại dữ liệu demo.' });
         return;
       }
+      const counts = await seedDemo();
       const compiledImportScript = resolve(process.cwd(), 'dist/scripts/import-customers.js');
       const importScript = existsSync(compiledImportScript)
         ? compiledImportScript
@@ -61,16 +78,13 @@ export async function createApp(database: Pool): Promise<Express> {
       const commandArgs = importScript.endsWith('.ts')
         ? [resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs'), importScript, xlsxPath]
         : [importScript, xlsxPath];
-      const result = await runFile(process.execPath, commandArgs, {
+      await runFile(process.execPath, commandArgs, {
         cwd: process.cwd(),
         maxBuffer: 10 * 1024 * 1024,
       });
-      const output = result.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1);
-      const counts = output ? JSON.parse(output) : {};
-      response.json({ ...counts, counts, importedFromXlsx: true, note: 'Đã import dữ liệu thật từ data/source/customers.xlsx.' });
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Lỗi không xác định.';
-      response.status(500).json({ error: `Không thể import customers.xlsx: ${detail}` });
+      response.json({ counts, simulated: true, reloadedFromXlsx: true, note: 'Đã nạp lại demo mặc định và dữ liệu customers.xlsx.' });
+    } catch {
+      response.status(500).json({ error: 'Không thể nạp lại dữ liệu demo.' });
     }
   });
 
@@ -131,7 +145,7 @@ export async function createApp(database: Pool): Promise<Express> {
         open_tasks: openTasks.rows[0]?.count ?? 0,
       } });
     } catch {
-      response.status(500).json({ error: 'Không thể đọc thống kê dữ liệu. Hãy chạy migrations và import customers.xlsx.' });
+      response.status(500).json({ error: 'Không thể đọc thống kê demo. Hãy chạy migrations và seed:demo.' });
     }
   });
 
@@ -200,9 +214,14 @@ export async function createApp(database: Pool): Promise<Express> {
       const result = await database.query(sql);
       response.json({ data: result.rows, total: result.rowCount });
     } catch {
-      response.status(500).json({ error: 'Không thể đọc dữ liệu. Hãy chạy migrations và import customers.xlsx.' });
+      response.status(500).json({ error: 'Không thể đọc dữ liệu demo. Hãy chạy migrations và seed:demo.' });
     }
   });
+
+  // Interface routes (/cham-diem, /mo-hinh, …) are handled by the React router.
+  if (hasWeb) {
+    app.get(/^\/(?!api\/|api$|health$)[^.]*$/, (_request, response) => { response.sendFile(resolve(webDirectory, 'index.html')); });
+  }
 
   return app;
 }
