@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, App, Button, Checkbox, Form, Input, Typography } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { AimOutlined, LineChartOutlined, LockOutlined, ThunderboltOutlined, UserOutlined } from '@ant-design/icons';
+import { Illustration } from '../../components/Illustration';
 import { post } from '../../api/client';
 import { useSession } from '../../auth/session';
 
@@ -8,26 +9,11 @@ const LAST_LOGIN = 'lead.lastLogin';
 const readLast = () => { try { return localStorage.getItem(LAST_LOGIN) ?? ''; } catch { return ''; } };
 const saveLast = (value: string | null) => { try { if (value) localStorage.setItem(LAST_LOGIN, value); else localStorage.removeItem(LAST_LOGIN); } catch { /* private mode */ } };
 
-/** A route line with stops across the brand panel: AdenZ journeys, drawn, not a stock photo. */
-function JourneyArt() {
-  return (
-    <svg viewBox="0 0 480 360" aria-hidden="true" style={{ position: 'absolute', inset: 'auto 0 0 0', width: '100%', height: 'auto', opacity: 0.9 }}>
-      <defs>
-        <linearGradient id="care-route" x1="0" x2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0.15" /><stop offset="1" stopColor="#ffffff" stopOpacity="0.7" /></linearGradient>
-      </defs>
-      <circle cx="400" cy="80" r="120" fill="#ffffff" opacity="0.05" />
-      <circle cx="70" cy="300" r="160" fill="#ffffff" opacity="0.05" />
-      <path d="M-10 300 C 80 250, 120 320, 200 260 S 330 150, 400 190 S 470 120, 500 90" fill="none" stroke="url(#care-route)" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-      {[[60, 274], [200, 260], [318, 176], [430, 160]].map(([x, y], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r="11" fill="#ffffff" opacity="0.18" />
-          <circle cx={x} cy={y} r="5" fill="#ffffff" />
-        </g>
-      ))}
-      <path d="M418 118 l12 -30 l12 30 l-12 -7 z" fill="#ffffff" opacity="0.85" transform="rotate(35 430 104)" />
-    </svg>
-  );
-}
+const FEATURES = [
+  { icon: <AimOutlined />, text: 'Chấm điểm khả năng đặt tour của từng khách' },
+  { icon: <ThunderboltOutlined />, text: 'Chăm sóc tự động theo mức và phân khúc' },
+  { icon: <LineChartOutlined />, text: 'Chỉ số vận hành của đội sale theo tháng' },
+];
 
 export function LoginPage() {
   const { needsSetup, refresh } = useSession();
@@ -55,11 +41,14 @@ export function LoginPage() {
     <div className="care-login">
       <aside className="care-login-brand">
         <div className="care-login-logo"><img src="/logo.png" alt="AdenZ Travel" /></div>
-        <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto', marginBottom: 'auto', paddingBottom: 120 }}>
+        <div className="care-login-art"><Illustration art="journey" width={400} /></div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.3 }}>AdenZ Care</div>
-          <div style={{ fontSize: 17, opacity: 0.88, marginTop: 12, maxWidth: 380, lineHeight: 1.55 }}>Chấm điểm khách hàng tiềm năng trên dữ liệu CRM.</div>
+          <div style={{ fontSize: 17, opacity: 0.88, marginTop: 10, maxWidth: 400, lineHeight: 1.55 }}>Chăm sóc và chấm điểm khách hàng tiềm năng trên dữ liệu CRM.</div>
+          <ul className="care-login-features">
+            {FEATURES.map((f) => <li key={f.text}><span>{f.icon}</span>{f.text}</li>)}
+          </ul>
         </div>
-        <JourneyArt />
       </aside>
 
       <main className="care-login-main">

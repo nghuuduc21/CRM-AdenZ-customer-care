@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, App, Button, Card, Checkbox, Col, Collapse, Empty, Flex, Form, Input, InputNumber, Popconfirm, Row, Segmented, Select, Skeleton, Space, Table, Tag, Typography,
+  Alert, App, Button, Card, Checkbox, Col, Collapse, Flex, Form, Input, InputNumber, Popconfirm, Row, Segmented, Select, Skeleton, Space, Table, Tag, Typography,
 } from 'antd';
 import { ApiOutlined, ReloadOutlined } from '@ant-design/icons';
 import { del, get, post } from '../../api/client';
@@ -44,7 +45,7 @@ export function ModelPage() {
 
   if (!data) return <><PageHeader title="Mô hình chấm điểm" /><Skeleton active paragraph={{ rows: 12 }} /></>;
   const active = data.active;
-  if (!active) return <><PageHeader title="Mô hình chấm điểm" /><Card><Empty description="Hệ thống chưa học từ dữ liệu">{canTrain && <Button type="primary" loading={training} onClick={train}>Học từ dữ liệu</Button>}</Empty></Card></>;
+  if (!active) return <><PageHeader title="Mô hình chấm điểm" /><Card><EmptyState art="chart" title="Hệ thống chưa học từ dữ liệu">{canTrain && <Button type="primary" loading={training} onClick={train}>Học từ dữ liệu</Button>}</EmptyState></Card></>;
 
   const m = active.metrics, ds = m.dataset, mm = m.model, rr = m.rules, c = mm.confusion_at_hot;
   const top20 = (e: typeof mm) => e.lift[1]?.captured ?? null;
@@ -261,7 +262,7 @@ function ApiKeysCard() {
           message="Sao chép key ngay, key chỉ hiện một lần" description={<Typography.Text code copyable>{fresh}</Typography.Text>} />
       )}
       <Table<ApiKey> size="small" rowKey="id" loading={!keys} dataSource={keys ?? []} pagination={false}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có API key" /> }} columns={[
+        locale={{ emptyText: <EmptyState compact title="Chưa có API key" /> }} columns={[
           { title: 'Tên', dataIndex: 'label' },
           { title: 'Key', dataIndex: 'key_prefix', render: (v: string) => <Typography.Text code>{v}…</Typography.Text> },
           { title: 'Quyền', dataIndex: 'scopes', render: (v: string[]) => v.map((s) => <Tag key={s}>{s}</Tag>) },

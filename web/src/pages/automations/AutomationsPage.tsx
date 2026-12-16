@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { App, Button, Card, Col, Dropdown, Empty, Flex, Popconfirm, Row, Skeleton, Tag, Typography } from 'antd';
+import { App, Button, Card, Col, Dropdown, Flex, Popconfirm, Row, Skeleton, Tag, Typography } from 'antd';
 import { DeleteOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { del, get, post } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
@@ -75,7 +76,7 @@ export function AutomationsPage() {
         </Row>
       ) : (
         <Card>
-          <Empty description="Chưa có luồng chăm sóc nào">
+          <EmptyState art="flow" title="Chưa có luồng chăm sóc nào">
             <Flex wrap gap={12} justify="center">
               {templates.map((t) => (
                 <Card key={t.key} size="small" hoverable style={{ width: 260, textAlign: 'left' }} onClick={() => create(t.name, t.flow)}>
@@ -84,7 +85,7 @@ export function AutomationsPage() {
                 </Card>
               ))}
             </Flex>
-          </Empty>
+          </EmptyState>
         </Card>
       )}
     </>

@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { App, Button, Descriptions, Drawer, Empty, Flex, Grid, Skeleton, Space, Tag, Timeline, Typography } from 'antd';
+import { App, Button, Descriptions, Drawer, Flex, Grid, Skeleton, Space, Tag, Timeline, Typography } from 'antd';
 import { BulbOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
 import { RULE_TIER_LABEL, TIER_HINT, dateTime, shortVnd, vnd, type Tier } from '../../lib/labels';
@@ -104,7 +105,7 @@ export function LeadDrawer({ leadId, onClose, onChanged }: { leadId: number | nu
                 children: <><Typography.Text strong>{options?.activity_types[a.activity_type] ?? a.activity_type}</Typography.Text> · {a.title}
                   <div><Typography.Text type="secondary" style={{ fontSize: 13 }}>{dateTime(a.created_at)}{a.sale_name ? ` · ${a.sale_name}` : ''}</Typography.Text></div></>,
               }))} />
-            ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có hoạt động" />}
+            ) : <EmptyState compact title="Chưa có hoạt động" />}
           </div>
         </Space>
       )}

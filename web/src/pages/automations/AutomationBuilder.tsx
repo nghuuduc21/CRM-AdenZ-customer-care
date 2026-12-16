@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Alert, App, Button, Card, Col, Dropdown, Empty, Flex, Input, Popconfirm, Row, Select, Skeleton, Tag, Tooltip, Typography } from 'antd';
+import { Alert, App, Button, Card, Col, Dropdown, Flex, Input, Popconfirm, Row, Select, Skeleton, Tag, Tooltip, Typography } from 'antd';
 import {
   ArrowLeftOutlined, BranchesOutlined, CheckSquareOutlined, ClockCircleOutlined, CloseOutlined, HolderOutlined, MailOutlined, PlayCircleOutlined,
   PlusOutlined, SaveOutlined, ThunderboltOutlined, UserSwitchOutlined,
@@ -237,7 +238,7 @@ export function AutomationBuilder() {
                       </div>
                     )) : <Typography.Text type="secondary" style={{ fontSize: 13 }}>Không có việc nào</Typography.Text>}
                   </div>
-                )) : <Empty description="Chưa có khách nào khớp điều kiện" />}
+                )) : <EmptyState compact title="Chưa có khách nào khớp điều kiện" />}
               </Flex>
             )}
           </Card>

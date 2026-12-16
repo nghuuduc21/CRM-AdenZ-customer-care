@@ -1,5 +1,6 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Card, Col, Empty, Row, Skeleton, Table, Tooltip, Typography } from 'antd';
+import { Card, Col, Row, Skeleton, Table, Tooltip, Typography } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { get } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
@@ -55,7 +56,7 @@ export function KpiPage() {
     get<{ active: ModelRun | null }>('/api/lead-scoring/model').then((r) => setModel(r.active)).catch(() => setModel(null));
   }, []);
 
-  if (error) return <><PageHeader title="Chỉ số vận hành" /><Card><Empty description={error} /></Card></>;
+  if (error) return <><PageHeader title="Chỉ số vận hành" /><Card><EmptyState art="chart" title={error} /></Card></>;
   if (!data) return <><PageHeader title="Chỉ số vận hành" /><Skeleton active paragraph={{ rows: 12 }} /></>;
 
   const now = thisMonth();

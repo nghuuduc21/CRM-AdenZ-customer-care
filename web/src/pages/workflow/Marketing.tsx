@@ -1,5 +1,6 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Card, Col, Empty, Row, Skeleton, Table, Tag, Typography } from 'antd';
+import { App, Button, Card, Col, Row, Skeleton, Table, Tag, Typography } from 'antd';
 import { SendOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
 import { useSession } from '../../auth/session';
@@ -83,7 +84,7 @@ export function MarketingPage() {
         <Col xs={24} xl={14}>
           <Card title={<span>Khách đang quan tâm trở lại <Tag color="purple">{data.signals.length}</Tag></span>} style={{ height: '100%' }} styles={{ body: { padding: 0 } }}>
             <Table<Signal> className="care-flush" size="small" rowKey="id" pagination={{ pageSize: 8, hideOnSinglePage: true }} dataSource={data.signals}
-              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có khách nào tương tác lại" /> }}
+              locale={{ emptyText: <EmptyState compact art="flow" title="Chưa có khách nào tương tác lại" /> }}
               columns={[
                 { title: 'Khách', key: 'c', render: (_, s) => (
                   <a onClick={() => setPeek(s.id)} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>

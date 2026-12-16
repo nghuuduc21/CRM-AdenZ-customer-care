@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { App, Button, Card, Descriptions, Drawer, Empty, Flex, Grid, Input, Table, Tag, Tooltip, Typography } from 'antd';
+import { App, Button, Card, Descriptions, Drawer, Flex, Grid, Input, Table, Tag, Tooltip, Typography } from 'antd';
 import { CheckCircleFilled, ExclamationCircleFilled, InfoCircleOutlined, ReloadOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
 import { useSession } from '../../auth/session';
@@ -165,7 +166,7 @@ export function SegmentsPage() {
           </Flex>
         )}>
         <Table<CustomerRow> rowKey="id" size="middle" loading={loading} dataSource={rows} pagination={{ pageSize: 20, showSizeChanger: false }}
-          locale={{ emptyText: <Empty description="Không có khách trong nhóm này" /> }}
+          locale={{ emptyText: <EmptyState compact title="Không có khách trong nhóm này" /> }}
           onRow={(r) => ({ onClick: () => setPeek(r), style: { cursor: 'pointer' } })}
           columns={[
             { title: 'Khách', key: 'name', render: (_, r) => <div><div style={{ fontWeight: 600 }}>{r.name ?? '—'}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{r.code}{r.sale_name && !saleId ? ` · ${r.sale_name}` : ''}</Typography.Text></div> },

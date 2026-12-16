@@ -1,10 +1,11 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router';
-import { App, Button, Card, Col, Empty, Flex, Row, Select, Skeleton, Tag, Typography } from 'antd';
+import { App, Button, Card, Col, Flex, Row, Select, Skeleton, Tag, Typography } from 'antd';
 import { MailOutlined, PhoneOutlined, ProfileOutlined } from '@ant-design/icons';
 import { get, post } from '../../api/client';
 import { useSession } from '../../auth/session';
-import { PageHeader } from '../../components/PageHeader';
+import { HeroBand, callName, greeting } from '../../components/HeroBand';
 import { PageIntro } from '../../components/PageIntro';
 import { daysAgo, type Tier } from '../../lib/labels';
 import { LeadDrawer } from '../lead-scoring/LeadDrawer';
@@ -63,7 +64,7 @@ function LeadCard({ lead, extra, action, onOpen, onLog, busy }: { lead: TodayLea
 
 /** A sale's working list for the day: what marketing handed back, then who to call and why. */
 export function TodayPage() {
-  const { role, saleId, saleName } = useSession();
+  const { role, saleId, saleName, user } = useSession();
   const { message } = App.useApp();
   const [params, setParams] = useSearchParams();
   const [sales, setSales] = useState<Sale[]>([]);
@@ -108,12 +109,16 @@ export function TodayPage() {
 
   return (
     <>
-      <PageHeader title="Hôm nay"
-        description={pickedName ? `Danh sách việc của ${pickedName}` : undefined}
+      <HeroBand art={data && !data.leads.length && !data.handoffs.length ? 'done' : 'journey'}
+        title={role === 'sale' && user ? `${greeting()}, ${callName(user.name)}` : pickedName ? `Việc hôm nay của ${pickedName}` : 'Hôm nay'}
         extra={role !== 'sale' && !saleId && (
-          <Select style={{ width: 240 }} value={picked ?? undefined} placeholder="Chọn sale" onChange={(v) => setParams({ sale: String(v) })}
+          <Select style={{ width: 260 }} value={picked ?? undefined} placeholder="Chọn sale" onChange={(v) => setParams({ sale: String(v) })}
             options={sales.map((s) => ({ value: s.id, label: `${s.name} · ${s.open_leads} khách` }))} />
-        )} />
+        )}>
+        {data && (data.leads.length || data.handoffs.length
+          ? <>Có <b>{data.leads.length} khách</b> cần liên hệ{data.handoffs.length ? <>, <b>{data.handoffs.length} việc</b> được giao</> : ''}.</>
+          : 'Không còn khách nào cần ưu tiên hôm nay.')}
+      </HeroBand>
       <PageIntro id="today" steps={[
         'Bắt đầu từ nhóm trên cùng: khách do marketing giao lại và khách chưa ai gọi.',
         'Mỗi thẻ cho biết khả năng đặt tour (%), vì sao, và việc nên làm.',
@@ -150,7 +155,7 @@ export function TodayPage() {
               </Row>
             </section>
           ))}
-          {!data.leads.length && !data.handoffs.length && <Card><Empty description="Hôm nay không có khách cần ưu tiên" /></Card>}
+          {!data.leads.length && !data.handoffs.length && <Card><EmptyState art="done" title="Hôm nay không có khách cần ưu tiên" /></Card>}
           <Typography.Paragraph type="secondary">
             {data.nurturing} khách khác của bạn đang ở mức "Theo dõi thêm" và được marketing nuôi dưỡng bằng email. Khi họ quan tâm trở lại, marketing sẽ giao lại cho bạn ở đầu trang này.
           </Typography.Paragraph>

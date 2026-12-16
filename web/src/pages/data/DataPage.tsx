@@ -1,5 +1,6 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Card, Empty, Flex, Popconfirm, Skeleton, Table, Tag, Typography, Upload } from 'antd';
+import { Alert, App, Button, Card, Flex, Popconfirm, Skeleton, Table, Tag, Typography, Upload } from 'antd';
 import { CheckCircleFilled, DeleteOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons';
 import { del, get, post } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
@@ -33,7 +34,7 @@ function QualityCard({ data }: { data: Quality }) {
           { title: 'Số bản ghi', key: 'n', width: 150, align: 'right', render: (_, c) => <span><b>{nf.format(c.count)}</b> <Typography.Text type="secondary">/ {nf.format(c.total)} · {pctText(share(c))}</Typography.Text></span> },
           { title: 'Ảnh hưởng', dataIndex: 'affects', render: (v: string) => <Typography.Text style={{ fontSize: 13 }}>{v}</Typography.Text> },
         ]} />
-      ) : <Empty description="Không phát hiện vấn đề" />}
+      ) : <EmptyState art="done" title="Không phát hiện vấn đề" />}
       {passed.length > 0 && (
         <Flex wrap gap={8} style={{ marginTop: 16 }}>
           {passed.map((c) => <Tag key={c.key} icon={<CheckCircleFilled />} color="success" style={{ marginInlineEnd: 0 }}>{c.label}: không có</Tag>)}

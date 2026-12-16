@@ -1,4 +1,5 @@
-import { Empty, Typography } from 'antd';
+import { EmptyState } from '../../components/EmptyState';
+import { Typography } from 'antd';
 import { pct, shortVnd } from '../../lib/labels';
 
 export interface SourceRow {
@@ -11,7 +12,7 @@ export const MIN_MATURED = 30;
 /** Booking rate by lead source: one bar per source, value beside it, best first. */
 export function SourceBars({ rows }: { rows: SourceRow[] }) {
   const rated = rows.filter((r) => r.matured >= MIN_MATURED).map((r) => ({ ...r, rate: r.won / r.matured })).sort((a, b) => b.rate - a.rate);
-  if (!rated.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa đủ dữ liệu" />;
+  if (!rated.length) return <EmptyState compact art="chart" title="Chưa đủ dữ liệu" />;
   const max = Math.max(...rated.map((r) => r.rate));
   return (
     <div style={{ display: 'grid', gap: 12 }}>

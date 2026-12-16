@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/EmptyState';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ConfigProvider, theme as antdTheme, type ThemeConfig } from 'antd';
 import viVN from 'antd/locale/vi_VN';
@@ -65,7 +66,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const config = useMemo(() => shared(dark), [dark]);
   return (
     <Ctx.Provider value={{ mode, dark, setMode }}>
-      <ConfigProvider locale={viVN} theme={config}>{children}</ConfigProvider>
+      <ConfigProvider locale={viVN} theme={config} renderEmpty={() => <EmptyState compact title="Chưa có dữ liệu" />}>{children}</ConfigProvider>
     </Ctx.Provider>
   );
 }

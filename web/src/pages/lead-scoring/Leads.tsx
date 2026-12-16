@@ -1,6 +1,7 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Button, Card, Col, Empty, Flex, Input, Row, Table, Tooltip, Typography } from 'antd';
+import { Button, Card, Col, Flex, Input, Row, Table, Tooltip, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import { get } from '../../api/client';
 import { useSession } from '../../auth/session';
@@ -102,7 +103,7 @@ export function LeadsPage() {
         <Table<LeadRow> className="care-flush" rowKey="id" loading={loading} dataSource={rows} columns={columns} scroll={{ x: 1150 }}
           pagination={{ pageSize: 20, showSizeChanger: false, hideOnSinglePage: true }}
           onRow={(l) => ({ onClick: () => setParam('lead', String(l.id)), style: { cursor: 'pointer' } })}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có khách phù hợp" /> }} />
+          locale={{ emptyText: <EmptyState compact title="Không có khách phù hợp" /> }} />
       </Card>
 
       <LeadDrawer leadId={peek} onClose={() => setParam('lead', '')} onChanged={load} />
