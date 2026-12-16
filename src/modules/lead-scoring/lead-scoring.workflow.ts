@@ -9,6 +9,8 @@ import { OPEN_LEAD_TITLES, WON_ORDER_TITLES } from './lead-scoring.constants.js'
  */
 
 const HANDOFF = 'lead_handoff';
+/** Tasks created by a care automation flow (see automations module). */
+export const AUTOMATION_TASK = 'automation';
 
 export function createLeadWorkflow(pool: Pool) {
   return {
@@ -24,11 +26,12 @@ export function createLeadWorkflow(pool: Pool) {
     /** A sale's day: leads marketing handed back, then promising leads with their last contact. */
     async today(demo: boolean, saleId: number) {
       const [handoffs, leads, nurturing] = await Promise.all([
-        pool.query(`SELECT t.id AS task_id,t.title,t.detail,t.created_at AS handed_at,l.id,l.code,c.name AS customer_name,l.destination,
+        pool.query(`SELECT t.id AS task_id,t.task_kind,t.title,t.detail,t.created_at AS handed_at,l.id,l.code,c.name AS customer_name,l.destination,
             l.pax_count,s.score,s.tier,s.probability::float,s.factors,s.next_action
           FROM care_tasks t JOIN leads l ON l.id=t.lead_id LEFT JOIN customers c ON c.customer_id=l.customer_id
           LEFT JOIN lead_scores s ON s.lead_id=l.id
-          WHERE t.is_demo=$1 AND t.task_kind=$3 AND t.status='open' AND l.sale_id=$2 ORDER BY t.created_at`, [demo, saleId, HANDOFF]),
+          WHERE t.is_demo=$1 AND t.task_kind=ANY($3::text[]) AND t.status='open' AND l.sale_id=$2
+            AND (t.due_at IS NULL OR t.due_at<=now()+interval '1 day') ORDER BY t.due_at NULLS FIRST,t.created_at`, [demo, saleId, [HANDOFF, AUTOMATION_TASK]]),
         pool.query(`SELECT l.id,l.code,c.name AS customer_name,l.status_title,l.source_name,l.destination,l.pax_count,l.budget_per_pax::float,
             l.created_at,l.first_response_at,s.score,s.tier,s.probability::float,s.expected_revenue::float,s.factors,s.next_action,
             last.at AS last_contact_at
@@ -113,7 +116,8 @@ export function createLeadWorkflow(pool: Pool) {
 
     /** Contacting the lead completes any hand-back task on it. */
     async completeHandoffs(leadId: number) {
-      await pool.query(`UPDATE care_tasks SET status='done',completed_at=now() WHERE lead_id=$1 AND task_kind=$2 AND status='open'`, [leadId, HANDOFF]);
+      await pool.query(`UPDATE care_tasks SET status='done',completed_at=now() WHERE lead_id=$1 AND task_kind=ANY($2::text[]) AND status='open'
+        AND (due_at IS NULL OR due_at<=now()+interval '1 day')`, [leadId, [HANDOFF, AUTOMATION_TASK]]);
     },
   };
 }

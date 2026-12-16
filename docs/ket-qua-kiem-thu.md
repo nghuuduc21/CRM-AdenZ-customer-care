@@ -1,6 +1,6 @@
 # Kết quả kiểm thử chấm điểm quy tắc và phân khúc RFM
 
-Chạy tự động lúc 15:12:58 16/12/2026 bằng `npm run test:bang` · 27/27 ca đạt.
+Chạy tự động lúc 15:29:12 16/12/2026 bằng `npm run test:bang` · 32/32 ca đạt.
 
 | Mã | Kịch bản | Kết quả kỳ vọng | Kết quả |
 | :-- | :-- | :-- | :-: |
@@ -31,3 +31,8 @@ Chạy tự động lúc 15:12:58 16/12/2026 bằng `npm run test:bang` · 27/27
 | TC25 | Dòng sai: trạng thái lạ, ngày tương lai, phản hồi trước khi tạo, mã trùng | Loại đúng dòng sai kèm lý do, giữ dòng đúng | Đạt |
 | TC26 | Định dạng Việt Nam: dấu chấm phẩy, BOM, ngày DD/MM/YYYY, "có/không", số có dấu chấm nghìn | Đọc đúng; giờ tính theo giờ Việt Nam | Đạt |
 | TC27 | Lead Thành công | Có ngày chốt thì dùng, không có thì lấy ngày phản hồi/ngày tạo; file mẫu đọc lại được | Đạt |
+| TC28 | Luồng nuôi dưỡng, khách chưa mở email | Đi nhánh "không": email ngày 0, chờ 3+7 ngày, email thứ hai ngày 10 | Đạt |
+| TC29 | Khách đã mở email | Đi nhánh "có": giao lại cho sale ở ngày 3 | Đạt |
+| TC30 | Khách không có email, đã từ chối nhận, hoặc chưa có sale | Bỏ qua bước tương ứng và đếm lý do, không gửi | Đạt |
+| TC31 | Điều kiện bắt đầu | Chỉ khách khớp mới vào luồng (mức Theo dõi thêm, phân khúc, lead mới trong N ngày) | Đạt |
+| TC32 | Kiểm tra luồng từ trình duyệt | Từ chối bước trùng mã, chờ 0 ngày, email trống, điều kiện thiếu; chấp nhận các luồng mẫu | Đạt |

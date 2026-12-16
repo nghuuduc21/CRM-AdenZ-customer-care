@@ -16,6 +16,7 @@ import { createCampaignRouter } from './modules/campaigns/campaign.routes.js';
 import { createScoringRouter } from './modules/scoring/scoring.routes.js';
 import { createLeadScoringRouter } from './modules/lead-scoring/lead-scoring.routes.js';
 import { createDataQualityRouter } from './modules/data-quality/data-quality.routes.js';
+import { createAutomationRouter } from './modules/automations/automation.routes.js';
 import { createApiKeyAdminRouter, createPublicApiRouter } from './modules/public-api/public-api.routes.js';
 import { seedDemo } from './scripts/demo-seed.service.js';
 
@@ -54,6 +55,7 @@ export async function createApp(database: Pool): Promise<Express> {
   app.use('/api', createScoringRouter(database));
   app.use('/api', createLeadScoringRouter(database));
   app.use('/api', createDataQualityRouter(database));
+  app.use('/api', createAutomationRouter(database));
   app.use('/api', createApiKeyAdminRouter(database));
 
   app.post('/api/sync', async (request, response) => {

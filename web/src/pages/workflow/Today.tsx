@@ -15,7 +15,7 @@ interface TodayLead {
   id: number; code: string; customer_name: string | null; destination: string | null; pax_count: number | null;
   first_response_at?: string | null; last_contact_at?: string | null; score: number; tier: Tier; factors: Factor[]; next_action: string;
 }
-interface Handoff extends TodayLead { task_id: number; detail: string | null; handed_at: string }
+interface Handoff extends TodayLead { task_id: number; task_kind: string; title: string; detail: string | null; handed_at: string }
 interface Today { handoffs: Handoff[]; leads: TodayLead[]; nurturing: number }
 interface Sale { id: number; name: string; open_leads: number }
 
@@ -126,14 +126,14 @@ export function TodayPage() {
         <>
           {data.handoffs.length > 0 && (
             <section style={{ marginBottom: 28 }}>
-              <Typography.Title level={4} style={{ marginBottom: 4 }}>Marketing giao lại <Tag color="purple">{data.handoffs.length}</Tag></Typography.Title>
-              <Typography.Paragraph type="secondary">Khách đang được nuôi dưỡng vừa mở hoặc bấm email: liên hệ khi khách còn quan tâm.</Typography.Paragraph>
+              <Typography.Title level={4} style={{ marginBottom: 4 }}>Việc được giao <Tag color="purple">{data.handoffs.length}</Tag></Typography.Title>
+              <Typography.Paragraph type="secondary">Marketing hoặc luồng chăm sóc tự động giao cho bạn: liên hệ khi khách còn quan tâm.</Typography.Paragraph>
               <Row gutter={[16, 16]}>
                 {data.handoffs.map((l) => (
                   <Col key={l.task_id} xs={24} lg={12} xxl={8}>
                     <LeadCard lead={l} busy={busy} onOpen={() => setPeek(l.id)} onLog={(t) => log(l, t)}
-                      action={`Gọi hỏi thăm ngay: khách vừa đọc email${l.destination ? ` về tour ${l.destination}` : ''}, hỏi lại thời gian và ngân sách`}
-                      extra={<Tag color="purple" style={{ alignSelf: 'start' }}>Giao lại {daysAgo(l.handed_at)} · {l.detail}</Tag>} />
+                      action={l.task_kind === 'automation' ? l.title : `Gọi hỏi thăm ngay: khách vừa đọc email${l.destination ? ` về tour ${l.destination}` : ''}, hỏi lại thời gian và ngân sách`}
+                      extra={<Tag color="purple" style={{ alignSelf: 'start' }}>{l.task_kind === 'automation' ? 'Tự động' : 'Giao lại'} {daysAgo(l.handed_at)} · {l.detail}</Tag>} />
                   </Col>
                 ))}
               </Row>

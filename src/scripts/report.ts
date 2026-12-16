@@ -9,6 +9,8 @@ import { pool } from '../db/pool.js';
 import { createSettingsService } from '../modules/settings/settings.service.js';
 import { createLeadKpi } from '../modules/lead-scoring/lead-scoring.kpi.js';
 import { createLeadCompare } from '../modules/lead-scoring/lead-scoring.compare.js';
+import { createAutomationRepository } from '../modules/automations/automation.repository.js';
+import { TEMPLATES, simulate } from '../modules/automations/automation.engine.js';
 import { createDataQualityRepository } from '../modules/data-quality/data-quality.repository.js';
 import { pilotSize, simulateArms, type Holdout } from '../modules/lead-scoring/lead-scoring.simulation.js';
 import { RULES_CHANGED, RULES_VERSION, RULE_HOT, RULE_WARM, type Weights } from '../modules/scoring/scoring.constants.js';
@@ -212,6 +214,26 @@ async function main() {
         <li><b>Thử nghiệm thật:</b> để phát hiện mức ${pct(s20.control)} → ${pct(s20.treatment)} (mức ý nghĩa 5%, độ mạnh 80%) cần khoảng <b>${n(need)} lượt gọi mỗi nhóm</b>.
           Với khoảng ${n(Math.round(perMonth))} lead mỗi tháng chia đôi và gọi 20% đầu, mỗi nhóm có khoảng ${n(Math.round(callsPerMonth))} lượt gọi/tháng,
           tức cần khoảng <b>${n(Math.ceil(need / Math.max(1, callsPerMonth)))} tháng</b>. Vì vậy nên thử nghiệm trên toàn bộ lead được chăm sóc (không chỉ 20% đầu) hoặc gộp nhiều chi nhánh.</li>
+      </ul>`);
+  }
+
+  {
+    const repo = createAutomationRepository(pool);
+    const members = await repo.members(DEMO);
+    const rows = TEMPLATES.map((t) => {
+      const r = simulate(t.flow, members);
+      const count = (kind: string) => r.per_member.reduce((a, m) => a + m.actions.filter((x) => x.kind === kind).length, 0);
+      const skipped = Object.values(r.steps).reduce((a, st) => a + Object.values(st.skipped).reduce((x, y) => x + y, 0), 0);
+      return [esc(t.name), esc(t.description), n(r.entered), n(count('task') + count('assign')), n(count('email')), n(skipped)];
+    });
+    sections.push(`<h2>9. Chăm sóc tự động</h2>
+      <p>Marketing dựng luồng chăm sóc bằng cách kéo thả các bước: <b>Chờ</b> N ngày, <b>Nếu</b> (rẽ nhánh theo mở email, có báo giá, mức khả năng mua, phân khúc…),
+        <b>Gửi email</b>, <b>Việc cho sale</b>, <b>Giao cho sale</b>. Mỗi thay đổi được tính lại ngay trên dữ liệu hôm nay: bao nhiêu khách vào luồng, đi nhánh nào, bị bỏ qua vì sao.</p>
+      ${table(['Luồng mẫu', 'Cách làm', 'Khách vào luồng', 'Việc cho sale', 'Email lên lịch', 'Lượt bỏ qua'], rows, 'num')}
+      <ul>
+        <li>Email chỉ được <b>lên lịch</b>, không gửi thật (mọi chiến dịch chỉ xem trước). Khách không có email hoặc đã từ chối nhận email bị bỏ qua và được đếm riêng.</li>
+        <li>Việc cho sale và giao khách được tạo thật trong danh sách việc, đến hạn đúng ngày của bước, và hiện ở màn hình "Hôm nay" của sale khi đến hạn.</li>
+        <li>Mỗi khách chỉ vào một luồng một lần, nên chạy lại luồng không giao trùng việc.</li>
       </ul>`);
   }
 
