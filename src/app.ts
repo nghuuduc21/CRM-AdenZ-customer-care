@@ -15,6 +15,7 @@ import { createJourneyRouter } from './modules/journeys/journey.routes.js';
 import { createCampaignRouter } from './modules/campaigns/campaign.routes.js';
 import { createScoringRouter } from './modules/scoring/scoring.routes.js';
 import { createLeadScoringRouter } from './modules/lead-scoring/lead-scoring.routes.js';
+import { createDataQualityRouter } from './modules/data-quality/data-quality.routes.js';
 import { createApiKeyAdminRouter, createPublicApiRouter } from './modules/public-api/public-api.routes.js';
 import { seedDemo } from './scripts/demo-seed.service.js';
 
@@ -23,6 +24,7 @@ const runFile = promisify(execFile);
 export async function createApp(database: Pool): Promise<Express> {
   const app = express();
   app.disable('x-powered-by');
+  app.use('/api/data/import', express.json({ limit: '4mb' })); // CSV files up to 5,000 rows
   app.use(express.json({ limit: '1mb' }));
   // The React interface (npm run build:web) first; public/ keeps the API docs page and the earlier screens.
   const webDirectory = resolve(process.cwd(), 'dist/web');
@@ -51,6 +53,7 @@ export async function createApp(database: Pool): Promise<Express> {
   app.use('/api', createCampaignRouter(database));
   app.use('/api', createScoringRouter(database));
   app.use('/api', createLeadScoringRouter(database));
+  app.use('/api', createDataQualityRouter(database));
   app.use('/api', createApiKeyAdminRouter(database));
 
   app.post('/api/sync', async (request, response) => {

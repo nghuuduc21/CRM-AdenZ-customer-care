@@ -16,6 +16,7 @@ import { OverviewPage } from './pages/workflow/Overview';
 import { MarketingPage } from './pages/workflow/Marketing';
 import { SegmentsPage } from './pages/segments/Segments';
 import { KpiPage } from './pages/kpi/Kpi';
+import { DataPage } from './pages/data/DataPage';
 
 function Routed() {
   const { user, loading, role } = useSession();
@@ -33,6 +34,7 @@ function Routed() {
         <Route path="hieu-qua" element={<ModelPage />} />
         <Route path="phan-khuc" element={<SegmentsPage />} />
         <Route path="chi-so" element={<KpiPage />} />
+        <Route path="du-lieu" element={<DataPage />} />
         {/* Earlier addresses */}
         <Route path="cham-diem" element={<Navigate to="/khach-tiem-nang" replace />} />
         <Route path="mo-hinh" element={<Navigate to="/hieu-qua" replace />} />

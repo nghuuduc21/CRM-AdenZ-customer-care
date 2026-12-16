@@ -14,6 +14,7 @@ cần người làm. Số liệu chứng minh cho báo cáo nằm trong file t�
 | Marketing | **Khách hàng** | Chọn nhóm khách theo phân khúc cho chiến dịch (ví dụ khách Cần giữ chân, khách Ngủ đông). |
 | Quản lý | **Tổng quan** | Doanh thu dự kiến, đơn chốt, cảnh báo cần chú ý, sale nào đang quá tải. |
 | Quản lý | **Chỉ số vận hành** | Mỗi tháng một lần: tốc độ phản hồi, tỷ lệ tiếp nhận, báo giá, chuyển đổi, tác vụ quá hạn, so theo từng sale. |
+| Quản trị | **Dữ liệu** | Xem chất lượng dữ liệu CRM (thiếu, sai, trùng) và ảnh hưởng tới con số nào; nhập file CSV đã ẩn danh, xóa một đợt nhập nếu nhầm. |
 | Quản trị | **Mô hình chấm điểm** | Xem mô hình đang dùng có còn tốt không; học lại khi có thêm dữ liệu. |
 
 ## Dữ liệu đi qua hệ thống
@@ -25,7 +26,9 @@ CRM (Tourwell)  ──đọc──▶  AdenZ Care  ──▶  điểm quy tắc 
 ```
 
 1. **Dữ liệu vào.** Khách, lead, hoạt động, báo giá và đơn hàng lấy từ CRM. Bản lớp học dùng CRM mô phỏng (`npm run seed:all`);
-   bản thật đọc từ Tourwell, **chỉ đọc**, không ghi ngược.
+   bản thật đọc từ Tourwell, **chỉ đọc**, không ghi ngược. Có thể nhập thêm file CSV đã ẩn danh (màn hình Dữ liệu, có file mẫu):
+   file có cột họ tên, số điện thoại, email, số giấy tờ, hoặc có số điện thoại/email gõ lẫn trong cột chữ, bị từ chối cả file.
+   Mỗi lần nhập là một đợt: kiểm tra trước, chỉ nhập dòng hợp lệ, chấm điểm lại ngay, xóa được cả đợt.
 2. **Chấm điểm.** Khi sale ghi lại một việc (gọi, báo giá, hẹn gặp, đổi giai đoạn), khả năng mua của lead đó được tính lại ngay.
    Điểm quy tắc và phân khúc RFM của toàn bộ khách được tính lại bằng nút "Chấm điểm lại" (quản trị, quản lý, marketing).
 3. **Học lại mô hình.** Quản trị bấm "Học lại" ở màn hình Mô hình chấm điểm. Hệ thống học trên lead cũ, kiểm tra trên lead mới hơn,
@@ -51,6 +54,7 @@ CRM (Tourwell)  ──đọc──▶  AdenZ Care  ──▶  điểm quy tắc 
 | Chấm điểm lại toàn bộ | | ✓ | ✓ | ✓ |
 | Chỉ số vận hành | | | ✓ | ✓ |
 | Học lại mô hình, đổi trọng số điểm quy tắc | | | | ✓ |
+| Nhập và xóa dữ liệu CSV | | | | ✓ |
 
 ## Hai chế độ chạy
 

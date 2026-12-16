@@ -1,6 +1,6 @@
 # Kết quả kiểm thử chấm điểm quy tắc và phân khúc RFM
 
-Chạy tự động lúc 15:04:27 16/12/2026 bằng `npm run test:bang` · 21/21 ca đạt.
+Chạy tự động lúc 15:12:58 16/12/2026 bằng `npm run test:bang` · 27/27 ca đạt.
 
 | Mã | Kịch bản | Kết quả kỳ vọng | Kết quả |
 | :-- | :-- | :-- | :-: |
@@ -25,3 +25,9 @@ Chạy tự động lúc 15:04:27 16/12/2026 bằng `npm run test:bang` · 21/21
 | TC19 | Mô phỏng nhóm đối chứng, mô hình xếp tốt hơn quy tắc | Nhóm theo mô hình gặp nhiều người mua hơn, khoảng tin cậy nằm trên 0 | Đạt |
 | TC20 | Chạy mô phỏng hai lần cùng hạt giống | Cho cùng kết quả (báo cáo không đổi số giữa các lần tạo) | Đạt |
 | TC21 | Cỡ mẫu thử nghiệm thật để phát hiện 43% → 52% | Khoảng 480 lượt gọi mỗi nhóm; chênh lệch bằng 0 thì không đo được | Đạt |
+| TC22 | File có cột họ tên, số điện thoại hoặc email | Từ chối cả file, không nhập dòng nào | Đạt |
+| TC23 | Số điện thoại hoặc email gõ lẫn vào cột chữ (nguồn, mã khách…) | Từ chối cả file và chỉ ra dòng, cột | Đạt |
+| TC24 | Thiếu cột bắt buộc ngay_tao | Từ chối file, nêu tên cột thiếu | Đạt |
+| TC25 | Dòng sai: trạng thái lạ, ngày tương lai, phản hồi trước khi tạo, mã trùng | Loại đúng dòng sai kèm lý do, giữ dòng đúng | Đạt |
+| TC26 | Định dạng Việt Nam: dấu chấm phẩy, BOM, ngày DD/MM/YYYY, "có/không", số có dấu chấm nghìn | Đọc đúng; giờ tính theo giờ Việt Nam | Đạt |
+| TC27 | Lead Thành công | Có ngày chốt thì dùng, không có thì lấy ngày phản hồi/ngày tạo; file mẫu đọc lại được | Đạt |

@@ -9,6 +9,7 @@ import { pool } from '../db/pool.js';
 import { createSettingsService } from '../modules/settings/settings.service.js';
 import { createLeadKpi } from '../modules/lead-scoring/lead-scoring.kpi.js';
 import { createLeadCompare } from '../modules/lead-scoring/lead-scoring.compare.js';
+import { createDataQualityRepository } from '../modules/data-quality/data-quality.repository.js';
 import { pilotSize, simulateArms, type Holdout } from '../modules/lead-scoring/lead-scoring.simulation.js';
 import { RULES_CHANGED, RULES_VERSION, RULE_HOT, RULE_WARM, type Weights } from '../modules/scoring/scoring.constants.js';
 
@@ -54,6 +55,7 @@ async function main() {
     createLeadKpi(pool).report(DEMO),
     createLeadCompare(pool).report(DEMO, weights),
   ]);
+  const quality = await createDataQualityRepository(pool).checks(DEMO);
   const c = counts.rows[0];
   const tierN = Object.fromEntries(tiers.rows.map((r) => [r.tier, r.n])) as Record<Tier, number>;
   const openTotal = (tierN.hot ?? 0) + (tierN.warm ?? 0) + (tierN.cold ?? 0);
@@ -88,7 +90,12 @@ async function main() {
   sections.push(`<h2>3. Dữ liệu</h2>
     <div class="stats">${stat('Khách hàng', n(c.customers))}${stat('Lead', n(c.leads), `${new Date(c.first_lead).toLocaleDateString('vi-VN')} – ${new Date(c.last_lead).toLocaleDateString('vi-VN')}`)}${stat('Đơn hàng', n(c.orders))}${stat('Lead đang mở', n(openTotal), `${n(tierN.hot)} ${TIER.hot.toLowerCase()} · ${n(tierN.warm)} ${TIER.warm.toLowerCase()} · ${n(tierN.cold)} ${TIER.cold.toLowerCase()}`)}</div>
     <h3>Khách hàng theo phân khúc</h3>
-    ${table(['Phân khúc', 'Số khách', ''], segOrder.map((s) => [SEGMENTS[s]!, n(segN[s] ?? 0), bar(segN[s] ?? 0, segMax)]), 'bars')}`);
+    ${table(['Phân khúc', 'Số khách', ''], segOrder.map((s) => [SEGMENTS[s]!, n(segN[s] ?? 0), bar(segN[s] ?? 0, segMax)]), 'bars')}
+    <h3>Chất lượng dữ liệu</h3>
+    ${table(['Kiểm tra', 'Số bản ghi', 'Ảnh hưởng'], quality.checks.map((q) => [
+      `${esc(q.label)} <span class="muted">· ${q.area}</span>`, q.count ? `<b>${n(q.count)}</b>/${n(q.total)} (${pct(ratio(q.count, q.total), 1)})` : '<span class="ok">không có</span>', esc(q.affects),
+    ]))}
+    <p class="muted">Dữ liệu thật được nhập qua file CSV đã ẩn danh: file có cột họ tên, số điện thoại, email hoặc số giấy tờ bị từ chối cả file; chỉ giữ cột khách có hay không có số điện thoại, email.</p>`);
 
   // 4. Tests
   const testFile = resolve('docs/ket-qua-kiem-thu.md');

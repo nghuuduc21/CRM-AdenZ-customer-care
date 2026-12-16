@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AutoComplete, Avatar, Button, Drawer, Dropdown, Grid, Input, Modal, Select, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  ClusterOutlined, DashboardOutlined, DesktopOutlined, EyeOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
+  ClusterOutlined, DashboardOutlined, DatabaseOutlined, DesktopOutlined, EyeOutlined, LineChartOutlined, LogoutOutlined, MenuOutlined, MoonOutlined,
   NotificationOutlined, PhoneOutlined, QuestionCircleOutlined, SearchOutlined, SettingOutlined, SunOutlined, TeamOutlined,
 } from '@ant-design/icons';
 import { get } from '../api/client';
@@ -30,6 +30,7 @@ const I = {
   customers: { to: '/phan-khuc', icon: <ClusterOutlined />, label: 'Khách hàng' },
   sources: { to: '/marketing', icon: <NotificationOutlined />, label: 'Nguồn khách' },
   kpi: { to: '/chi-so', icon: <LineChartOutlined />, label: 'Chỉ số vận hành' },
+  data: { to: '/du-lieu', icon: <DatabaseOutlined />, label: 'Dữ liệu' },
   model: { to: '/hieu-qua', icon: <SettingOutlined />, label: 'Mô hình chấm điểm' },
 } satisfies Record<string, Item>;
 
@@ -38,7 +39,7 @@ const NAV: Record<Role, Section[]> = {
   sale: [{ items: [I.today, I.leads, I.customers] }],
   marketing: [{ items: [I.sources, I.customers, I.leads] }],
   boss: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }],
-  admin: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }, { group: 'Quản trị', items: [I.model] }],
+  admin: [{ items: [I.overview, I.kpi, I.leads, I.customers, I.sources] }, { group: 'Quản trị', items: [I.data, I.model] }],
 };
 
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'Sáng', dark: 'Tối', system: 'Theo máy' };
