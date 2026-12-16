@@ -13,7 +13,7 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate.ts",
     "seed:demo": "tsx src/scripts/seed-demo.ts",
-    "import:customers": "tsx src/scripts/import-customers.ts",
+    "import:customers": "tsx src/scripts/import-customers.ts data/source/customers.xlsx",
     "ml:export:lead": "tsx src/scripts/export-lead-training.ts",
     "ml:generate:synthetic": "python ml/generate_synthetic_leads.py",
     "ml:lead": "python ml/train_lead_conversion.py",

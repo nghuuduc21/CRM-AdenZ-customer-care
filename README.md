@@ -27,7 +27,7 @@ npm run dev
 
 Open `http://127.0.0.1:3000`. On first use, create the local administrator account from the login page. Check the database at `http://127.0.0.1:3000/health`.
 
-The demo seeder generates fictional customers, products, orders, leads, activities, and campaign history. Re-running `npm run seed:demo` replaces only rows marked as demo. Campaign and journey actions are simulations; the app does not send real email or connect to an external CRM.
+The demo seeder generates fictional customers, products, orders, leads, activities, and campaign history. Re-running `npm run seed:demo` replaces only rows marked as demo. Campaign and journey actions are simulations; the app does not send real email or connect to an external CRM. To load the team workbook `data/source/customers.xlsx` instead, run `npm run import:customers`; its rows are stored with the demo data, so real and demo records stay separate.
 
 Lead conversion model experiments are documented in [`docs/lead-conversion-model.md`](docs/lead-conversion-model.md). They compare Logistic Regression and HistGradientBoosting on privacy-safe, time-stamped lead snapshots. The all-sheets synthetic workbook has mature 90-day outcomes for an experimental run; its metrics describe only generated data, not real customer behavior. Training inputs and artifacts belong under ignored `data/ml/` and must not be committed.
 
