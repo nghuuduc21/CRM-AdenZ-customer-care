@@ -62,12 +62,13 @@ function ImportCard({ onDone }: { onDone: () => void }) {
   const commit = async () => {
     if (!file) return;
     setBusy(true);
+    const hide = message.loading('Đang nhập và chấm điểm lại toàn bộ khách, mất khoảng 15 giây…', 0);
     try {
       const r = await post<CheckResult>('/api/data/import', { file_name: file.name, csv: file.csv });
       message.success(`Đã nhập ${nf.format(r.valid)} lead và chấm điểm lại.`);
       reset(); onDone();
     } catch (e) { message.error((e as Error).message); }
-    finally { setBusy(false); }
+    finally { hide(); setBusy(false); }
   };
 
   return (
@@ -123,8 +124,10 @@ export function DataPage() {
   useEffect(load, [load]);
 
   const remove = async (id: number) => {
+    const hide = message.loading('Đang xóa và chấm điểm lại…', 0);
     try { await del(`/api/data/import/batches/${id}`); message.success('Đã xóa đợt nhập và chấm điểm lại.'); load(); }
     catch (e) { message.error((e as Error).message); }
+    finally { hide(); }
   };
 
   return (
